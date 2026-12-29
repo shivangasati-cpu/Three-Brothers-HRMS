@@ -876,7 +876,8 @@ const Auth = {
 
   /** New USERS row for a Central Dashboard user opening HRMS for the first time → session token */
   addHubUser_(t, email, hub) {
-    const role = hub.admin ? 'Admin' : (Settings.str('HUB_DEFAULT_ROLE', 'HR') || 'HR');
+    // The Central Dashboard sends the role set on its Access screen (Admin, HR, Doer); older hub links do not
+    const role = hub.role || (hub.admin ? 'Admin' : (Settings.str('HUB_DEFAULT_ROLE', 'HR') || 'HR'));
     const name = String(hub.name || '').trim() || email.split('@')[0];
     withLock_(() => t.append({ Name: name, Email: email, Role: role, Status: 'Active', SessionVersion: 1, LastLogin: new Date() },
       { presenceName: 'Email', ignoreMissing: true }));
@@ -2702,6 +2703,11 @@ function hubThemeClient_(initial) {
  *    HUB_SECRET    = the hub secret (same value as in the other hub systems)
  *    HUB_SYSTEM_ID = the System ID of HRMS in the hub "Systems" sheet (e.g. SYS-030)
  *  Run checkHubSetup() to check it. In the hub Systems sheet, the URL of HRMS is its /exec link.
+ *
+ *  3BF CENTRAL DASHBOARD:  ?ssoEmail=..&ssoToken=<signed token>&embed=1   (see ssoCheckToken_)
+ *    SSO_SECRET    = the value of SSO_SECRET in the Central Dashboard Code.gs
+ *    SSO_SYSTEM_ID = the SystemID of HRMS in the Central "Systems" sheet (only when it is not SYS03)
+ *  People already in USERS keep their HRMS role; a new person gets the role set on Central's Access screen.
  *****************************************************************/
 
 var HUB_SYSTEM_LABEL = 'HRMS';
@@ -2729,15 +2735,42 @@ function hubCheckToken_(token) {
   return { p: p };                                               // { u, fn, em, sid, sys, r, v, st, exp }
 }
 
+/** SystemID of HRMS in the Central Dashboard "Systems" sheet. Script property SSO_SYSTEM_ID overrides it. */
+const SSO_SYSTEM_ID_DEFAULT = 'SYS03';
+
+/**
+ * Checks the ssoToken of the 3BF Central Dashboard: base64(JSON) + "." + HMAC signature (createToken_ in its Code.gs).
+ * The token must be signed with the shared secret, not expired and issued for HRMS (a token made for another
+ * system, or Central's own session token, is refused). Returns { p: { em, fn, role } } or { why }.
+ */
+function ssoCheckToken_(token) {
+  const props = PropertiesService.getScriptProperties();
+  const secret = String(props.getProperty('SSO_SECRET') || '').trim();
+  if (!secret) return { why: 'Setup missing: Script property SSO_SECRET is not set in the HRMS project.' };
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return { why: 'The Central Dashboard link is damaged. Please open HRMS again.' };
+  const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(parts[0], secret));
+  if (!safeEq_(parts[1], sig)) return { why: 'SSO_SECRET of HRMS does not match the Central Dashboard.' };
+  let d;
+  try { d = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString()); }
+  catch (err) { return { why: 'The Central Dashboard link is damaged. Please open HRMS again.' }; }
+  if (!d || !d.x || Date.now() > d.x) return { why: 'The Central Dashboard link has expired. Please open HRMS again from the dashboard.' };
+  const myId = String(props.getProperty('SSO_SYSTEM_ID') || SSO_SYSTEM_ID_DEFAULT).trim();
+  if (String(d.s || '') !== myId) {
+    return { why: 'This link was made for system "' + (d.s || 'none') + '", but HRMS is "' + myId + '". Set the Script property SSO_SYSTEM_ID to the SystemID of HRMS in the Systems sheet.' };
+  }
+  return { p: { em: d.e, fn: d.n, role: String(d.r || '').trim() } };
+}
+
 /**
  * Called from doGet for the main app. Returns null when not opened from the hub, otherwise
  * { embed, token, error }: token = HRMS session token ('' when the user cannot be signed in).
  */
 function hubSignIn_(e) {
   var p = (e && e.parameter) || {};
-  if (!p.hubToken) return null;
+  if (!p.hubToken && !p.ssoToken) return null;
   var out = { embed: p.embed === '1', token: '', error: '' };
-  var chk = hubCheckToken_(p.hubToken);
+  var chk = p.ssoToken ? ssoCheckToken_(p.ssoToken) : hubCheckToken_(p.hubToken);
   if (!chk.p) { out.error = chk.why; return out; }
   var email = String(chk.p.em || '').trim().toLowerCase();
   if (!email) {
@@ -2745,7 +2778,7 @@ function hubSignIn_(e) {
     return out;
   }
   try {
-    out.token = Auth.signInByEmail_(email, 'hub', { name: String(chk.p.fn || chk.p.u || '').trim(), admin: chk.p.r === 'admin' });
+    out.token = Auth.signInByEmail_(email, 'hub', { name: String(chk.p.fn || chk.p.u || '').trim(), admin: chk.p.r === 'admin', role: chk.p.role || '' });
   } catch (err) {
     out.error = (err && err.message) ? err.message : String(err);
   }
@@ -2755,6 +2788,8 @@ function hubSignIn_(e) {
 /** Run once from the editor after setting the Script properties. */
 function checkHubSetup() {
   var props = PropertiesService.getScriptProperties();
+  Logger.log('SSO_SECRET (3BF Central Dashboard): ' + (props.getProperty('SSO_SECRET') ? 'set' : 'MISSING'));
+  Logger.log('SSO_SYSTEM_ID: ' + (props.getProperty('SSO_SYSTEM_ID') || SSO_SYSTEM_ID_DEFAULT + ' (default)'));
   Logger.log('HUB_SECRET: ' + (props.getProperty('HUB_SECRET') ? 'set' : 'MISSING'));
   Logger.log('HUB_SYSTEM_ID: ' + (props.getProperty('HUB_SYSTEM_ID') || '(not set: any hub system id is accepted)'));
   Logger.log('Web app link for the hub Systems sheet: ' + (ScriptApp.getService().getUrl() || 'not deployed yet'));
@@ -2841,8 +2876,10 @@ const EmployeeMaster = {
  */
 
 const Dashboard = {
-  ORDER: ['prescreen', 'calling', 'iqtest', 'assessment', 'mid_interview', 'final_interview', 'negotiation', 'decision'],
+  /** Order of the steps; a candidate "reached" a step when their index is at or beyond it (hired = 8) */
+  ORDER: ['prescreen', 'calling', 'technical', 'management', 'final_round', 'decision'],
 
+  /** Reason groups for rejections, checked top to bottom (first match wins) */
   REASONS: [
     ['High CTC / expectation', /ctc|salary|expect|budget|package|hike|compensation/i],
     ['Not interested / no response', /not interested|declin|no response|not respon|did not pick|not pick|wrong number|unreachable|withdr/i],
@@ -2850,7 +2887,7 @@ const Dashboard = {
     ['Domain / skill mismatch', /domain|skill|mismatch|not relevant|irrelevant|not suitable|profile|experience|qualif|technical|not fit|fit/i]
   ],
 
-  CAP: 300,
+  CAP: 300,   // rows kept in one detail list
 
   load(ctx) {
     return Cache_.get('dash', Access.scopeKey(ctx), 60, () => {
@@ -2860,10 +2897,12 @@ const Dashboard = {
     });
   },
 
+  /** Detail lists for the popups (fetched by the browser after the dashboard has drawn) */
   details(ctx) {
     return Cache_.get('dash', Access.scopeKey(ctx) + '|detail', 60, () => this.compute_(Access.scope(ctx)).detail);
   },
 
+  // ------------------------------------------------------------------ helpers
   n_(v) {
     if (v == null || v === '' || v instanceof Date) return null;
     const m = String(v).replace(/,/g, '').match(/\d+(\.\d+)?/);
@@ -2878,6 +2917,7 @@ const Dashboard = {
   },
   r1_(n) { return Math.round(n * 10) / 10; },
 
+  /** Free-text rejection remark → reason group */
   reason_(text) {
     const t = String(text || '').replace(/^[^:]{0,40}:\s*/, '').trim();
     if (!t || /^(reject(ed)?|not interested)$/i.test(t)) return 'Reason not recorded';
@@ -2885,11 +2925,12 @@ const Dashboard = {
     return hit ? hit[0] : 'Other';
   },
 
+  // ------------------------------------------------------------------ compute
   compute_(scope) {
     const now = new Date();
     const fd = d => (d ? fmtDate_(d, 'dd MMM yyyy') : '-');
 
-    // 1. Requisitions
+    // 1. Requisitions (rejected ones are not vacancies)
     const reqs = {};
     const fms = Db.tryTable('FMS');
     if (fms) {
@@ -2913,9 +2954,9 @@ const Dashboard = {
       });
     }
 
-    // 2. People
+    // 2. People: Candidate_Data and applicants still in Master Job Application
     const people = [];
-    const fun = [0, 0, 0, 0, 0, 0];
+    const fun = [0, 0, 0, 0, 0, 0];   // sourced, cleared CV, technical round, management round, final round, offer stage
     const sources = {}, reasons = {};
     const hikes = [];
     const money = { committed: 0, hires: 0, uplift: 0, replacements: 0 };
@@ -2930,16 +2971,16 @@ const Dashboard = {
         if (!Access.canSeeReq(scope, req)) return;
         const rd = Pipeline.reader(cand, r);
         const loc = Pipeline.locate(rd);
-        const idx = loc.type === 'hired' ? 8 : Math.max(0, this.ORDER.indexOf(loc.key));
+        const idx = loc.type === 'hired' ? 6 : Math.max(0, this.ORDER.indexOf(loc.key));
         const src = normalizeSource_(cand.str(r, 'Source'));
         sources[src] = (sources[src] || 0) + 1;
 
         fun[0]++;
         if (idx >= 1) fun[1]++;
-        if (idx >= 4) fun[2]++;
-        if (idx >= 5) { fun[3]++; mgmtReach++; }
-        if (idx >= 6) fun[4]++;
-        if (idx >= 7) fun[5]++;
+        if (idx >= 2) fun[2]++;
+        if (idx >= 3) { fun[3]++; mgmtReach++; }
+        if (idx >= 4) fun[4]++;
+        if (idx >= 5) fun[5]++;
 
         const R = reqs[req];
         if (R) {
@@ -2972,11 +3013,11 @@ const Dashboard = {
           }
         } else if (loc.type === 'rejected') {
           if (wasOffered) declined++;
-          if (idx === 5) mgmtRej++;
+          if (idx === 3) mgmtRej++;
           const S = Journey.STEPS[loc.key];
           remark = S ? Journey.lastLine_(rd.s(S.remarks)) : '';
           reason = addReason(remark);
-        } else if (loc.type === 'active' && loc.key === 'final_interview') {
+        } else if (loc.type === 'active' && loc.key === 'management') {
           mgmtWait++;
         }
 
@@ -2992,7 +3033,7 @@ const Dashboard = {
       mja.rows.forEach(r => {
         if (!isRealName_(mja.str(r, 'Candidate_Name'))) return;
         const bucket = Screening.bucket_(mja.str(r, 'Status'));
-        if (bucket === 'shortlisted') return;
+        if (bucket === 'shortlisted') return;   // already counted in Candidate_Data
         if (!Access.canSeeApplicant(scope, mja.str(r, 'Link Job ID'), mja.str(r, 'Department'))) return;
         fun[0]++;
         const src = normalizeSource_(mja.str(r, 'Source'));
@@ -3009,7 +3050,7 @@ const Dashboard = {
       });
     }
 
-    // 3. Vacancies, departments
+    // 3. Vacancies, departments, closed and open
     const list = Object.keys(reqs).map(k => reqs[k]);
     const capHired = R => Math.min(R.hired.length, R.vac || R.hired.length);
     const totalVac = list.reduce((a, R) => a + R.vac, 0);
@@ -3024,7 +3065,7 @@ const Dashboard = {
     });
     const depts = Object.keys(deptMap).map(k => deptMap[k]).sort((a, b) => (b.closed + b.open) - (a.closed + a.open));
 
-    // 4. Time to hire
+    // 4. Time to hire, per requisition with at least one hire
     const tth = [], toOffer = [], toJoin = [], rowsOffer = [], rowsJoin = [];
     list.filter(R => R.hired.length).forEach(R => {
       const ms = f => R.hired.map(h => h[f]).filter(Boolean).map(d => d.getTime());
@@ -3042,14 +3083,14 @@ const Dashboard = {
     });
     tth.sort((x, y) => y.total - x.total);
 
-    // 5. Open positions and risk
+    // 5. Open positions and risk (every vacancy not filled yet; jobs waiting for approval are grey)
     const RANK = { red: 0, amber: 1, green: 2, grey: 3 };
     const open = list.filter(R => !/closed|filled|cancel/i.test(R.closing) && capHired(R) < R.vac)
       .map(R => {
         const pending = R.status !== 'Approved';
         const from = R.approvedAt || R.createdAt;
         const age = from ? Math.max(0, this.d_(from, now)) : null;
-        const risk = pending ? 'grey' : R.maxIdx >= 5 ? 'green' : (R.active > 0 && !(age != null && age > 60)) ? 'amber' : 'red';
+        const risk = pending ? 'grey' : R.maxIdx >= 3 ? 'green' : (R.active > 0 && !(age != null && age > 60)) ? 'amber' : 'red';
         return { id: R.id, title: R.title, dept: R.dept, type: R.hiring === 'Replacement' ? 'Replacement' : R.hiring === 'Fresh' ? 'New' : '-',
                  approved: R.approvedAt ? R.approvedAt.toISOString() : '', pending, age, risk, left: R.vac - capHired(R), active: R.active };
       })
@@ -3067,8 +3108,8 @@ const Dashboard = {
     // 7. Funnel
     const FUN = [
       ['Profiles sourced', 'All requisitions', 'pre_screening'], ['Cleared CV validation', 'Recruiter round onward', 'calling'],
-      ['HR Head round', '2nd level', 'mid_interview'], ['Management round', '3rd level', 'final_interview'],
-      ['Final discussion', 'Negotiation', 'negotiation'], ['Offer stage', 'Offered / joined', 'decision']
+      ['Technical round', '2nd level', 'tech_round'], ['Management round', '3rd level', 'mgmt_round'],
+      ['Final round', 'Final interview', 'final_round'], ['Offer stage', 'Offered / joined', 'decision']
     ];
     const funnel = FUN.map((f, i) => ({ label: f[0], sub: f[1], route: f[2], n: fun[i], pct: i === 0 ? 100 : (fun[i - 1] ? Math.round((fun[i] / fun[i - 1]) * 100) : 0) }));
 
@@ -3076,7 +3117,7 @@ const Dashboard = {
     const dropRows = Object.keys(reasons).map(k => ({ label: k, n: reasons[k], pct: rejTotal ? Math.round((reasons[k] / rejTotal) * 100) : 0 }))
       .sort((a, b) => (a.label === 'Other') - (b.label === 'Other') || b.n - a.n);
 
-    // 9. Key insights
+    // 9. Key insights (each points to the detail list it comes from)
     const insights = [];
     if (totalVac) insights.push({ key: 'closed', tone: 'green', text: `${Math.round((closed / totalVac) * 100)}% of the plan is delivered. ${closed} of ${totalVac} positions are closed, ${joinedN} joined and ${Math.max(0, hiredN - joinedN)} yet to join.` });
     if (toJoin.length) {
@@ -3095,7 +3136,7 @@ const Dashboard = {
     const callLists = calls.lists;
     delete calls.lists;
 
-    // 10. Detail lists
+    // 10. Detail lists for the popups
     const D = {};
     const mk = (title, sub, cols, rows, route, note) => ({ title, sub, cols, rows: rows.slice(0, this.CAP), total: rows.length, route: route || '', note: note || '' });
     const typeOf = R => (R.hiring === 'Replacement' ? 'Replacement' : R.hiring === 'Fresh' ? 'New' : '-');
@@ -3145,7 +3186,7 @@ const Dashboard = {
       ['Candidate', 'Request', 'Replacing', 'Their last CTC', 'Offered CTC', 'Difference'],
       hiredP.filter(p => p.R && p.R.hiring === 'Replacement' && p.R.repCtc && p.amt != null)
         .map(p => [p.name, p.req, p.R.repName || '-', p.R.repCtc, p.amt, this.r1_(p.amt - p.R.repCtc)]));
-    const THR = [0, 1, 4, 5, 6, 7];
+    const THR = [0, 1, 2, 3, 4, 5];
     funnel.forEach((f, i) => {
       const rows = people.filter(p => p.idx >= THR[i]).map(p => [p.name, p.req || '-', p.pos || '-', stepOf(p)]);
       D[i === 0 ? 'profiles' : 'fun:' + i] = i === 0 ? D.profiles : mk(f.label, `${f.sub} \u00B7 ${f.n} candidates`, ['Candidate', 'Request', 'Position', 'Current step'], rows, f.route);
@@ -3205,6 +3246,7 @@ const Dashboard = {
     };
   },
 
+  /** Calls in the current month, based on CALL_HISTORY.Caller (year is checked as well); lists = the calls of each day */
   callsThisMonth_(scope) {
     const now = new Date();
     const ym = fmtDate_(now, 'yyyy-MM');

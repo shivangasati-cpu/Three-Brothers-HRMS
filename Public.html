@@ -6,10 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <base target="_top">
   <title>Job Approval</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <?!= include('Styles'); ?>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
-    button:focus-visible, textarea:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid #CC2F3A; outline-offset: 2px; }
   </style>
 </head>
 <body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
@@ -145,8 +146,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background: #f1f5f9; }
-    button:focus-visible, label:focus-within { outline: 2px solid #6366f1; outline-offset: 2px; }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background: #F3F0ED; }
+    button:focus-visible, label:focus-within { outline: 2px solid #CC2F3A; outline-offset: 2px; }
     .bar { transition: width .4s ease; }
     @media (prefers-reduced-motion: reduce) { .bar, .animate-spin, .animate-pulse { transition: none !important; animation: none !important; } }
   </style>
@@ -361,6 +362,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Exit Interview Form</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <!--
     Exit interview form for a leaving employee (link from the email, ?page=exitform&ref=...&token=...).
     Server side: Exit.formContext_ (doGet) and the public route exit.formSubmit (Code.gs [Exit]).
@@ -369,12 +371,12 @@
   -->
   <style>
     :root {
-      --navy: #1e3a8a; --navy-2: #1d4ed8; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
-      --soft: #f8fafc; --pick: #eff6ff; --red: #b91c1c; --radius: 14px;
+      --navy: #7A1017; --navy-2: #B4141E; --ink: #1A1715; --muted: #766D67; --line: #E7E2DE;
+      --soft: #FAF8F6; --pick: #FDF3F3; --red: #b91c1c; --radius: 14px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: linear-gradient(180deg, #e8eef8 0%, #f1f5f9 360px); color: var(--ink);
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; }
+    body { margin: 0; background: #F3F0ED linear-gradient(180deg, #FBE4E5 0%, #F3F0ED 360px) no-repeat; color: var(--ink);
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; }
     .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 40px; }
 
     .top { background: var(--navy); color: #fff; }
@@ -383,9 +385,9 @@
     .top .logo img { max-width: 50px; max-height: 50px; }
     .top .logo b { color: var(--navy); font-size: 20px; letter-spacing: 1px; }
     .top h1 { margin: 0; font-size: 22px; letter-spacing: 1.5px; font-weight: 800; }
-    .top p { margin: 2px 0 0; font-size: 12px; letter-spacing: 3px; color: #c7d2fe; }
+    .top p { margin: 2px 0 0; font-size: 12px; letter-spacing: 3px; color: #F6C9CC; }
 
-    .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(15, 23, 42, .06); padding: 24px 26px; margin-top: 18px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(26, 23, 21, .06); padding: 24px 26px; margin-top: 18px; }
     .title-card { margin-top: -52px; text-align: center; padding: 26px; }
     .title-card h2 { margin: 0; font-size: 24px; letter-spacing: 1px; color: var(--navy); }
     .title-card p { margin: 8px auto 0; max-width: 560px; color: var(--muted); font-size: 14px; }
@@ -398,9 +400,9 @@
     .full { grid-column: 1 / -1; }
     .fld > span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 5px; }
     input[type=text], input[type=datetime-local], textarea {
-      width: 100%; font: inherit; color: var(--ink); padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+      width: 100%; font: inherit; color: var(--ink); padding: 10px 12px; border: 1px solid #D3CCC6; border-radius: 10px; background: #fff;
       transition: border-color .15s, box-shadow .15s; }
-    input:focus, textarea:focus { outline: none; border-color: var(--navy-2); box-shadow: 0 0 0 3px rgba(29, 78, 216, .15); }
+    input:focus, textarea:focus { outline: none; border-color: var(--navy-2); box-shadow: 0 0 0 3px rgba(180, 20, 30, .15); }
     input[readonly] { background: var(--soft); border-color: var(--line); font-weight: 600; }
     textarea { min-height: 76px; resize: vertical; }
 
@@ -409,34 +411,34 @@
     .q-h { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; margin: 0 0 12px; }
     .num { flex-shrink: 0; min-width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 13px; font-weight: 800;
       display: inline-flex; align-items: center; justify-content: center; }
-    .num.sub { background: #cbd5e1; color: var(--ink); }
+    .num.sub { background: #D3CCC6; color: var(--ink); }
     .req { color: var(--red); }
     .body { padding-left: 40px; }
 
     .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
     .opts.row { display: flex; flex-wrap: wrap; }
-    .opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; background: #fff;
+    .opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #D3CCC6; border-radius: 10px; cursor: pointer; background: #fff;
       transition: background .15s, border-color .15s; user-select: none; }
     .opts.row .opt { min-width: 96px; justify-content: center; }
     .opt:hover { border-color: var(--navy-2); }
     .opt input { width: 17px; height: 17px; margin: 0; accent-color: var(--navy); }
     .opt:has(input:checked) { background: var(--pick); border-color: var(--navy-2); font-weight: 600; }
-    .opt:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(29, 78, 216, .25); }
+    .opt:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(180, 20, 30, .25); }
 
     .scale { display: flex; gap: 10px; flex-wrap: wrap; }
     .scale label { position: relative; }
     .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .scale span { display: inline-flex; width: 48px; height: 44px; align-items: center; justify-content: center; border: 1px solid #cbd5e1; border-radius: 10px;
+    .scale span { display: inline-flex; width: 48px; height: 44px; align-items: center; justify-content: center; border: 1px solid #D3CCC6; border-radius: 10px;
       cursor: pointer; font-weight: 800; font-size: 16px; background: #fff; transition: all .15s; }
     .scale span:hover { border-color: var(--navy-2); }
     .scale input:checked + span { background: var(--navy); color: #fff; border-color: var(--navy); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(30, 58, 138, .3); }
-    .scale input:focus-visible + span { box-shadow: 0 0 0 3px rgba(29, 78, 216, .3); }
+    .scale input:focus-visible + span { box-shadow: 0 0 0 3px rgba(180, 20, 30, .3); }
     .ends { display: flex; justify-content: space-between; width: 280px; max-width: 100%; font-size: 12px; color: var(--muted); margin-top: 6px; }
 
     .note { display: block; margin-top: 12px; }
     .note > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
 
-    .office { border: 2px dashed #94a3b8; background: var(--soft); }
+    .office { border: 2px dashed #A59C95; background: var(--soft); }
     .bad { border-radius: 12px; background: #fef2f2; box-shadow: 0 0 0 2px #fca5a5; padding-left: 12px; padding-right: 12px; }
 
     .actions { margin-top: 22px; text-align: center; }

@@ -9,41 +9,43 @@
 
   <!-- Tailwind CSS compiled ahead of time (much faster than the Tailwind CDN, which built the CSS in
        the browser on every page load and on every screen change). The brand theme (every indigo-* and
-       violet-* class in Duragrace orange) is part of the build: tools/hrms-css/tailwind.config.js -->
+       violet-* class in the Central Dashboard red) is part of the build: tools/hrms-css/tailwind.config.js -->
   <?!= include('Styles'); ?>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Source+Serif+4:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <style>
 
     :root {
-      --brand: #e8923a;        /* header orange */
-      --brand-dark: #c2500a;   /* header bottom line */
-      --btn: #d4500a;          /* buttons, active counts */
-      --btn-hover: #b84508;
-      --cream: #fdf2e2;        /* table header, active tab */
-      --cream-soft: #fffaf3;
-      --line: #eadfd2;         /* card borders */
-      --line-soft: #f3ece3;
-      --ink: #1f1a16;
-      --muted: #6b5f55;
+      --brand: #B4141E;        /* main red (Central --primary-600) */
+      --brand-dark: #4F0B10;   /* darkest red */
+      --btn: #B4141E;          /* buttons, active counts */
+      --btn-hover: #951019;
+      --cream: #F3F0ED;        /* table header, active tab */
+      --cream-soft: #FAF8F6;
+      --line: #E7E2DE;         /* card borders */
+      --line-soft: #F3F0ED;
+      --ink: #1A1715;
+      --page: #FAF8F6;         /* page background, as in the Central Dashboard */
+      --muted: #5A524D;
     }
 
-    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background-color: #ffffff; color: var(--ink); }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background-color: var(--page); color: var(--ink); }
 
     /* App ko 90% zoom jaisa dikhane ke liye (browser zoom badalne ki zaroorat nahi) */
     html { zoom: 0.9; }
+    html:not(.in-hub) .h-screen { height: calc(100vh / 0.9); }   /* 90% zoom would leave an empty strip at the bottom */
+    html.in-hub { zoom: 1; }   /* the Central Dashboard already shows its systems smaller */
 
-    /* Serif headings, like "Quotation tracker" / "All requests" */
-    h1, h2, h3 { font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; letter-spacing: -0.005em; }
+    h1, h2, h3 { letter-spacing: -0.01em; }
 
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #dccdbd; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #c2a98f; }
+    ::-webkit-scrollbar-thumb { background: #D3CCC6; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A59C95; }
 
     .fade-in { animation: fadeIn 0.3s ease-in-out; }
     .shake { animation: shake .35s ease-in-out; }
@@ -57,57 +59,104 @@
       outline: 2px solid var(--btn); outline-offset: 2px;
     }
 
-    /* ---------- TOP HEADER (orange bar, white logo box, serif title) ---------- */
+    /* ---------- NAVBAR (Central Dashboard colours; every menu is a dropdown) ---------- */
     #top-header {
-      background: var(--brand);
-      border-bottom: 4px solid var(--brand-dark);
-      box-shadow: 0 2px 8px rgba(124, 45, 6, .18);
+      position: relative; z-index: 60; flex-shrink: 0; height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 20px;
+      background: linear-gradient(90deg, #3A080C 0%, #7A1017 60%, #951019 100%); color: #fff;
     }
+    .nav-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .nav-brand .logo-box { height: 42px; min-width: 0; padding: 4px 10px; }
+    .nav-brand .logo-box img { width: auto; max-width: 130px; max-height: 34px; }
     .logo-box {
-      display: flex; align-items: center; justify-content: center; background: #fff;
-      border-radius: 20px; padding: 6px 18px; min-width: 120px; height: 64px; flex-shrink: 0;
-      box-shadow: 0 1px 3px rgba(124, 45, 6, .2);
-      font-weight: 800; font-size: 14px; letter-spacing: .02em; color: #1f1a16;
+      display: flex; align-items: center; justify-content: center; background: #fff; flex-shrink: 0;
+      border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--ink);
     }
-    .logo-box img { height: auto; width: 190px; max-width: 100%; object-fit: contain; }
-    .brand-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 24px; line-height: 1.1; color: #fff; white-space: nowrap; }
-    .brand-sub { font-size: 13px; color: rgba(255, 255, 255, .92); margin-top: 2px; white-space: nowrap; }
+    .logo-box img { object-fit: contain; }
 
-    .pillar-btn { padding: .5rem .7rem; font-size: .85rem; font-weight: 700; color: rgba(255, 255, 255, .95); border-radius: .65rem; transition: background .15s, color .15s; white-space: nowrap; }
-    .pillar-btn:hover { background: rgba(255, 255, 255, .2); color: #fff; }
-    .pillar-btn.is-active { background: #fff; color: var(--btn-hover); box-shadow: 0 2px 6px rgba(124, 45, 6, .25); }
+    #main-nav { display: flex; flex-shrink: 0; align-items: center; gap: 2px; margin-right: auto; }
+    #pillar-nav { display: contents; }
+    .nav-item { position: relative; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px;
+      font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .88); white-space: nowrap; transition: background-color .15s, color .15s;
+    }
+    .nav-btn:hover, .nav-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+    .nav-btn.is-active { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 -3px 0 #EE9DA2; }
+    .nav-caret { width: 12px; height: 12px; transition: transform .15s; }
+    .nav-btn[aria-expanded="true"] .nav-caret { transform: rotate(180deg); }
+    .nav-menu {
+      display: none; position: absolute; top: calc(100% + 8px); left: 0; min-width: 250px; padding: 6px; z-index: 10;
+      background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 40px -12px rgba(26, 23, 21, .28);
+    }
+    .nav-item.open .nav-menu { display: block; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 8px;
+      font-size: 14px; font-weight: 500; color: #2B2724; text-align: left; white-space: nowrap;
+    }
+    .nav-link.hidden { display: none; }
+    .nav-link:hover { background: #FDF3F3; color: #7A1017; }
+    .nav-link.on { background: #FBE4E5; color: #7A1017; font-weight: 700; }
+    .nav-link span[aria-hidden] { width: 20px; text-align: center; }
+    .nav-btn:focus-visible, .nav-icon:focus-visible, .nav-brand:focus-visible, #role-switch:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .nav-link:focus-visible { outline: 2px solid #CC2F3A; outline-offset: -2px; }
 
-    .hdr-ghost { color: rgba(255, 255, 255, .95); border-radius: .65rem; font-weight: 700; font-size: .875rem; transition: background .15s; }
-    .hdr-ghost:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+    .nav-tools { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: #fff; }
+    .nav-icon:hover { background: rgba(255, 255, 255, .16); }
+    #btn-menu { display: none; }
+    #role-switch { height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .12); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #role-switch option { color: #1A1715; }
+
+    /* Not enough room for the menus (see fitNav): one menu button, the groups open inside the panel */
+    .nav-compact #top-header { padding: 0 14px; }
+    .nav-compact #btn-menu { display: inline-flex; margin-left: -8px; }
+    .nav-compact .nav-brand { margin-right: auto; }
+    .nav-compact #main-nav {
+        display: none; position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 64px); overflow-y: auto;
+        flex-direction: column; align-items: stretch; padding: 10px; background: #3A080C; box-shadow: 0 20px 40px -12px rgba(26, 23, 21, .5);
+      }
+    .nav-compact body.nav-open #main-nav { display: flex; }
+    .nav-compact .nav-btn { width: 100%; min-height: 46px; justify-content: space-between; }
+    .nav-compact .nav-menu { position: static; min-width: 0; margin: 2px 0 8px 12px; padding: 0 0 0 8px; background: transparent; border: 0; border-left: 1px solid rgba(255, 255, 255, .2); border-radius: 0; box-shadow: none; }
+    .nav-compact .nav-link { min-height: 44px; color: rgba(255, 255, 255, .85); white-space: normal; }
+    .nav-compact .nav-link:hover, .nav-compact .nav-link.on { background: rgba(255, 255, 255, .14); color: #fff; }
+    @media (max-width: 767px) {
+      #app-content { padding: 1rem; }
+      #page-title { font-size: 17px; }
+      #sub-header { padding: 0 14px; }
+    }
 
     /* ---------- SUB-HEADER (page title + Live pill + refresh) ---------- */
-    #page-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 26px; color: var(--ink); letter-spacing: -0.01em; }
+    #page-title { font-weight: 700; font-size: 20px; color: var(--ink); letter-spacing: -0.01em; }
     .live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #e8f5ec; color: #15803d; font-size: 12px; font-weight: 700; }
     .live-pill i { width: 7px; height: 7px; border-radius: 50%; background: #22a55b; display: inline-block; }
-    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #3b3129; transition: background .15s; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #433D39; transition: background .15s; }
     .icon-btn:hover { background: var(--cream-soft); }
-    .soft-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; color: #3b3129; font-size: 12px; font-weight: 700; transition: background .15s; }
+    .soft-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; color: #433D39; font-size: 12px; font-weight: 700; transition: background .15s; }
     .soft-btn:hover { background: var(--cream-soft); }
 
     /* ---------- shared table (DataTable): cream header, soft rows ---------- */
-    .rt-wrap { background: #fff; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; box-shadow: 0 1px 2px rgba(124, 45, 6, .05); }
+    .rt-wrap { background: #fff; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; box-shadow: 0 1px 2px rgba(26, 23, 21, .05); }
     .rt-scroll { overflow-x: auto; }
     .rt-table { width: 100%; border-collapse: collapse; }
     .rt-head th {
-      background: var(--cream); color: #3b2a1a; font-size: 13px; font-weight: 700;
+      background: var(--cream); color: #433D39; font-size: 13px; font-weight: 700;
       padding: .95rem .85rem; white-space: nowrap; border-bottom: 1px solid var(--line);
     }
     .rt-sort { display: inline-flex; align-items: center; gap: .3rem; color: inherit; font: inherit; }
     .rt-sort span { color: var(--btn); font-size: 12px; }
     .rt-sort:focus-visible { outline: 2px solid var(--btn); outline-offset: 3px; border-radius: 4px; }
-    .rt-td { padding: .85rem .85rem; border-top: 1px solid var(--line-soft); font-size: .875rem; vertical-align: middle; color: #2a211a; }
+    .rt-td { padding: .85rem .85rem; border-top: 1px solid var(--line-soft); font-size: .875rem; vertical-align: middle; color: #2B2724; }
     .rt-tr:hover .rt-td { background: var(--cream-soft); }
     .rt-tr--alert .rt-td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
-    .rt-empty { padding: 3rem 1rem; text-align: center; color: #9a8c7e; font-size: .875rem; }
+    .rt-empty { padding: 3rem 1rem; text-align: center; color: #766D67; font-size: .875rem; }
     .rt-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border-top: 1px solid var(--line); background: var(--cream-soft); font-size: 12px; color: var(--muted); }
-    .rt-pager button { padding: .4rem .8rem; border-radius: .6rem; border: 1px solid var(--line); background: #fff; font-weight: 700; color: #3b3129; }
+    .rt-pager button { padding: .4rem .8rem; border-radius: .6rem; border: 1px solid var(--line); background: #fff; font-weight: 700; color: #433D39; }
     .rt-pager button:disabled { opacity: .4; cursor: not-allowed; }
-    .rt-pager select { padding: .3rem .5rem; border-radius: .6rem; border: 1px solid var(--line); background: #fff; font-weight: 700; color: #3b3129; outline: none; }
+    .rt-pager select { padding: .3rem .5rem; border-radius: .6rem; border: 1px solid var(--line); background: #fff; font-weight: 700; color: #433D39; outline: none; }
+
+    .ui-toast { display: flex; align-items: center; gap: 12px; min-width: 250px; max-width: 28rem; padding: 12px 16px; pointer-events: auto; background: #fff; color: var(--ink); border: 1px solid var(--line); border-left: 4px solid #116B3A; border-radius: 12px; box-shadow: 0 10px 24px -8px rgba(26, 23, 21, .18); transition: opacity .3s; }
+    .ui-toast.err { border-left-color: #B4141E; }
 
     /* ---------- FMS building blocks used by the page files ---------- */
     /* Orange action button, like "Order" / "Verify" / "Follow-up" */
@@ -122,7 +171,7 @@
     .fms-stat:last-child { border-right: 0; }
     .fms-stat.is-active { background: var(--cream-soft); border-bottom-color: var(--btn); }
     .fms-stat-label { font-size: 13px; font-weight: 600; color: var(--muted); }
-    .fms-stat-value { font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--ink); }
+    .fms-stat-value { font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--ink); }
     .fms-stat-value.is-bad { color: #c81e1e; }
     @media (max-width: 767px) { .fms-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fms-stat { border-bottom: 1px solid var(--line-soft); } }
 
@@ -132,66 +181,35 @@
     .fms-tab:last-child { border-right: 0; }
     .fms-tab:hover { background: var(--cream-soft); }
     .fms-tab.is-active { background: var(--cream); box-shadow: inset 0 -3px 0 var(--btn); }
-    .fms-tab-ico { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #d9cdbf; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #5b4e42; flex-shrink: 0; background: #fff; }
+    .fms-tab-ico { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #D3CCC6; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #5A524D; flex-shrink: 0; background: #fff; }
     .fms-tab-txt { display: flex; flex-direction: column; min-width: 0; }
     .fms-tab-txt b { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.25; }
     .fms-tab-txt small { font-size: 12px; color: var(--muted); letter-spacing: .01em; }
-    .fms-badge { margin-left: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: #efe7dc; color: #5b4e42; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .fms-badge { margin-left: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: #E7E2DE; color: #5A524D; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
     .fms-badge.is-hot { background: var(--btn); color: #fff; }
 
     /* Cards, search and filter bar */
     .fms-card { background: #fff; border: 1px solid var(--line); border-radius: 1rem; }
     .fms-search { position: relative; }
-    .fms-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #8a7d70; pointer-events: none; }
+    .fms-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #766D67; pointer-events: none; }
     .fms-search input { width: 100%; padding: .6rem .9rem .6rem 2.2rem; border: 1px solid var(--line); border-radius: .75rem; font-size: 14px; background: #fff; outline: none; }
-    .fms-search input:focus { border-color: var(--btn); box-shadow: 0 0 0 3px rgba(212, 80, 10, .12); }
-    .fms-select { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .75rem; font-size: 14px; background: #fff; color: #3b3129; outline: none; }
+    .fms-search input:focus { border-color: var(--btn); box-shadow: 0 0 0 3px rgba(180, 20, 30, .12); }
+    .fms-select { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .75rem; font-size: 14px; background: #fff; color: #433D39; outline: none; }
 
     /* Status pills: Pending / Delayed / Approved ... in plain sentence case */
     .pill { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .pill-pending { background: #fef3c7; color: #b45309; }
     .pill-ok { background: #dcfce7; color: #15803d; }
     .pill-bad { background: #fee2e2; color: #b91c1c; }
-    .pill-info { background: #ffedd5; color: #9a3a07; }
+    .pill-info { background: #FBE4E5; color: #951019; }
 
-    /* Desktop: the menu can be hidden from the sub-header button */
-    @media (min-width: 768px) { body.side-hidden #main-sidebar { display: none !important; } }
-
-    /* Mobile: the sidebar becomes an off-canvas drawer opened from the header menu button */
-    #drawer-backdrop { display: none; }
-    @media (max-width: 767px) {
-      #main-sidebar {
-        display: flex !important; position: fixed; top: 0; bottom: 0; left: 0; z-index: 70;
-        transform: translateX(-100%); transition: transform .25s ease;
-      }
-      body.drawer-open #main-sidebar { transform: translateX(0); box-shadow: 10px 0 30px rgba(15, 23, 42, .25); }
-      body.drawer-open #drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(15, 23, 42, .5); }
-      #top-header { padding-left: 1rem; padding-right: 1rem; }
-      #app-content { padding: 1rem; }
-      #page-title { font-size: 20px; }
-    }
-
-    /* Inside the Central Dashboard: the dashboard already has a header and a menu, so the app's own
-       header, sidebar and sub-header are hidden; one slim tab bar (and a row of step tabs) takes their place */
-    #hub-bar, #hub-subnav { display: none; }
-    .in-hub #top-header, .in-hub #main-sidebar, .in-hub #sub-header, .in-hub #drawer-backdrop { display: none !important; }
-    .in-hub #hub-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 20px; background: #fff; border-bottom: 1px solid var(--line); flex-shrink: 0; position: relative; z-index: 30; }
-    .in-hub #hub-tabs { display: flex; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    .in-hub #hub-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .in-hub #pillar-nav { display: flex !important; margin: 0; }
-    .in-hub #hub-bar .pillar-btn { color: #5b4a3c; border-radius: 0; padding: 15px 12px 13px; border-bottom: 2px solid transparent; }
-    .in-hub #hub-bar .pillar-btn:hover { background: var(--cream-soft); color: #7c2d06; }
-    .in-hub #hub-bar .pillar-btn.is-active { background: transparent; box-shadow: none; color: #c2410c; border-bottom-color: #ea580c; }
-    .in-hub #hub-bar .hdr-ghost { color: #5b4a3c; border: 1px solid var(--line); }
-    .in-hub #hub-bar .hdr-ghost:hover { background: var(--cream-soft); color: #7c2d06; }
-    .in-hub #role-switch { border-color: var(--line); margin: 0; }
-    .in-hub #hub-subnav.on { display: flex; gap: 6px; padding: 8px 20px; overflow-x: auto; scrollbar-width: none; background: var(--cream-soft); border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
-    .hub-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #5b4a3c; white-space: nowrap; border: 1px solid var(--line); background: #fff; transition: background .15s, color .15s; }
-    .hub-chip:hover { background: #fff7ed; color: #7c2d06; }
-    .hub-chip.on { background: #ea580c; border-color: #ea580c; color: #fff; }
-    .in-hub #app-content { padding: 1.25rem 1.5rem; }
+    /* Inside the Central Dashboard: its own menu shows the user, sign out and logo. On wide screens its Online and
+       Refresh controls sit on the right end of this navbar; it sends the width to keep free (--hub-gap). */
+    .in-hub #top-header { padding-right: calc(20px + var(--hub-gap, 0px)); }
+    .in-hub #user-box, .in-hub #btn-logout, .in-hub .nav-brand .logo-box { display: none; }
 
     @media (prefers-reduced-motion: reduce) {
+      .nav-caret, .nav-btn { transition: none; }
       .fade-in, .hover-card, .animate-pulse, .animate-spin { animation: none !important; transition: none !important; }
     }
   </style>
@@ -202,87 +220,54 @@
   <!-- TOASTS -->
   <div id="toast-container" class="fixed top-5 right-5 z-[300] flex flex-col gap-2 pointer-events-none" aria-live="polite"></div>
 
-  <!-- SIDEBAR -->
-  <aside id="main-sidebar" class="w-64 bg-white border-r flex flex-col h-full flex-shrink-0 z-20 hidden" style="border-color:var(--line)">
-    <div class="h-14 flex items-center px-6 border-b" style="background:var(--cream);border-color:var(--line)">
-      <span id="sidebar-pillar-name" class="text-[13px] font-bold" style="color:#7c2d06">Dashboard</span>
-    </div>
-    <div class="overflow-y-auto flex-1 py-4" id="sidebar-content"></div>
-  </aside>
-  <div id="drawer-backdrop" data-drawer="close"></div>
-
   <!-- MAIN -->
-  <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-white">
+  <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
 
-    <!-- CENTRAL DASHBOARD TAB BAR (shown only inside the dashboard; the header parts are moved here) -->
-    <div id="hub-bar"><div id="hub-tabs"></div><div id="hub-tools"></div></div>
-    <nav id="hub-subnav" aria-label="Steps"></nav>
+    <!-- NAVBAR -->
+    <header id="top-header">
+      <button type="button" id="btn-menu" class="nav-icon" aria-label="Menu" aria-expanded="false" aria-controls="main-nav">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+      </button>
+      <button type="button" data-route="overview" class="nav-brand" aria-label="Go to dashboard">
+        <span class="logo-box">
+          <img src="<?!= logo ?>" alt="<?= company ?> logo"
+            onerror="this.replaceWith(document.createTextNode('<?= company ?>'))">
+        </span>
+        <span>HRMS</span>
+      </button>
 
-    <!-- TOP NAVBAR -->
-    <header id="top-header" class="h-[76px] flex items-center justify-between px-6 z-30 flex-shrink-0">
-      <div class="flex items-center gap-4 lg:gap-6 min-w-0">
-        <button type="button" id="btn-menu" data-drawer="toggle" title="Open menu" class="md:hidden -ml-2 p-2 text-white rounded-lg hover:bg-white/20">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-        </button>
-        <button type="button" data-route="overview" class="flex items-center gap-3 flex-shrink-0 text-left" aria-label="Go to dashboard">
-          <span class="logo-box">
-            <img src="<?!= logo ?>" alt="<?= company ?> logo"
-              onerror="this.replaceWith(document.createTextNode('<?= company ?>'))">
-          </span>
-          <span class="hidden 2xl:block">
-            <span id="brand-name" class="brand-title block"><?= company ?></span>
-            <span class="brand-sub block">Recruitment</span>
-          </span>
-        </button>
-
-        <nav id="pillar-nav" class="hidden md:flex items-center gap-0 lg:gap-1 ml-1 min-w-0 overflow-x-auto" style="scrollbar-width:none">
-          <button type="button" data-pillar="overview" class="pillar-btn">Dashboard</button>
-          <button type="button" data-pillar="job" class="pillar-btn">Job Posting & JD</button>
-          <button type="button" data-pillar="recruitment" class="pillar-btn">Recruitment Process</button>
-          <button type="button" data-pillar="onboarding" class="pillar-btn">Onboarding</button>
-          <button type="button" data-pillar="exit" class="pillar-btn">Exit Process</button>
-        </nav>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <button type="button" id="btn-flow" data-route="process_flow" title="See the whole HRMS process as a flow chart: who does each step, how and by when" class="hdr-ghost px-3 py-2 flex items-center gap-1 flex-shrink-0"><span aria-hidden="true">🗺️</span> Process Flow</button>
-        <div class="relative flex-shrink-0" id="more-menu">
-          <button type="button" id="more-toggle" aria-haspopup="true" aria-expanded="false" class="hdr-ghost px-3 py-2 flex items-center gap-1">More <span aria-hidden="true">▾</span></button>
-          <div id="more-list" class="hidden absolute right-0 top-full mt-2 w-64 bg-white border shadow-2xl rounded-2xl z-[150] p-2" style="border-color:var(--line)">
-            <button type="button" data-route="settings" data-more-admin class="hidden flex w-full items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-indigo-50 text-left">⚙️ Settings</button>
-
-            <button type="button" data-route="dropdowns" data-more-admin class="hidden flex w-full items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-indigo-50 text-left">📋 Dropdown Settings</button>
-            <button type="button" data-route="candidate_tracker" title="Opens the Candidate Tracker here and signs you in" class="flex w-full items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-indigo-50 text-left">📇 Candidate Tracker</button>
-            <button type="button" id="btn-open-form" title="Opens the public form that candidates fill to apply for a job (new tab)" class="flex w-full items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-indigo-50 text-left">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-              Candidate Application Form
-            </button>
-            <button type="button" id="btn-open-sheet" title="Opens the Google Sheet that stores all Recruitment data (new tab)" class="flex w-full items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-indigo-50 text-left">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-              Recruitment Database Sheet
-            </button>
+      <nav id="main-nav" aria-label="Main menu">
+        <div id="pillar-nav"></div>   <!-- filled by renderNav() from PILLARS -->
+        <div class="nav-item" id="more-menu">
+          <button type="button" class="nav-btn" data-nav="more" aria-haspopup="true" aria-expanded="false">More <svg class="nav-caret" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg></button>
+          <div class="nav-menu">
+            <button type="button" data-route="process_flow" title="See the whole HRMS process as a flow chart: who does each step, how and by when" class="nav-link"><span aria-hidden="true">🗺️</span>Process Flow</button>
+            <button type="button" data-route="candidate_tracker" title="Opens the Candidate Tracker here and signs you in" class="nav-link"><span aria-hidden="true">📇</span>Candidate Tracker</button>
+            <button type="button" id="btn-open-form" title="Opens the public form that candidates fill to apply for a job (new tab)" class="nav-link"><span aria-hidden="true">📄</span>Candidate Application Form</button>
+            <button type="button" id="btn-open-sheet" title="Opens the Google Sheet that stores all Recruitment data (new tab)" class="nav-link"><span aria-hidden="true">📊</span>Recruitment Database Sheet</button>
+            <button type="button" data-route="settings" data-more-admin class="nav-link hidden"><span aria-hidden="true">⚙️</span>Settings</button>
+            <button type="button" data-route="dropdowns" data-more-admin class="nav-link hidden"><span aria-hidden="true">📋</span>Dropdown Settings</button>
           </div>
         </div>
-        <div class="text-right hidden sm:block mr-1 whitespace-nowrap flex-shrink-0">
+      </nav>
+
+      <div class="nav-tools">
+        <div id="user-box" class="text-right hidden sm:block whitespace-nowrap">
           <div class="text-sm font-bold text-white leading-tight" id="user-name">User</div>
           <div class="text-[12px] text-white/85" id="user-role">Role</div>
         </div>
         <label for="role-switch" class="sr-only">Switch role</label>
-        <select id="role-switch" title="Switch role"
-          class="hidden mr-1 bg-white/95 border border-white rounded-lg text-xs font-bold text-orange-900 px-2 py-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-white"></select>
-        <button type="button" id="btn-logout" title="Sign out" class="p-2 text-white rounded-lg hover:bg-white/20 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+        <select id="role-switch" title="Switch role" class="hidden"></select>
+        <button type="button" id="btn-logout" title="Sign out" aria-label="Sign out" class="nav-icon">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
         </button>
       </div>
     </header>
 
     <!-- SUB-HEADER -->
-    <div id="sub-header" class="h-[68px] bg-white flex items-center justify-between px-8 flex-shrink-0" style="border-bottom:1px solid var(--line-soft)">
+    <div id="sub-header" class="h-14 bg-white flex items-center justify-between px-6 flex-shrink-0" style="border-bottom:1px solid var(--line-soft)">
       <div class="flex items-center gap-3 min-w-0">
-        <button type="button" id="btn-sidebar" aria-pressed="false" title="Hide or show the menu" class="soft-btn hidden md:inline-flex">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-          <span>Hide menu</span>
-        </button>
+
         <h2 id="page-title" class="truncate">Dashboard</h2>
         <span class="live-pill"><i class="animate-pulse"></i>Live</span>
       </div>
@@ -294,10 +279,10 @@
     </div>
 
     <!-- CONTENT -->
-    <div id="app-content" class="flex-1 overflow-x-hidden overflow-y-auto p-8 relative bg-white"></div>
+    <div id="app-content" class="flex-1 overflow-x-hidden overflow-y-auto p-6 relative"></div>
 
     <!-- SLIM NON-BLOCKING TOP PROGRESS BAR -->
-    <div id="global-loader" class="fixed top-0 left-0 h-[3px] w-0 bg-gradient-to-r from-orange-400 via-orange-600 to-amber-300 z-[9999] transition-all duration-300 pointer-events-none opacity-0"></div>
+    <div id="global-loader" class="fixed top-0 left-0 h-[3px] w-0 bg-gradient-to-r from-orange-400 via-orange-600 z-[9999] transition-all duration-300 pointer-events-none opacity-0"></div>
   </main>
 
   <!-- CONFIRM / PROMPT DIALOG -->
@@ -324,12 +309,12 @@
   </div>
 
    <!-- LOGIN -->
-  <div id="login-overlay" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 overflow-y-auto" style="background:linear-gradient(160deg,#e8923a 0%,#d4691a 55%,#b84508 100%)">
+  <div id="login-overlay" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 overflow-y-auto" style="background:linear-gradient(130deg,#2E0609,#7A1017,#B4141E,#4F0B10)">
     <div class="w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 fade-in">
 
       <!-- Left: brand (the name appears only here) -->
-      <div class="flex flex-col items-center justify-center text-center px-8 py-10 md:py-16" style="background:linear-gradient(160deg,#d4691a 0%,#b84508 100%)">
-        <div class="logo-box" style="height:92px;padding:10px 26px;border-radius:28px">
+      <div class="flex flex-col items-center justify-center text-center px-8 py-10 md:py-16" style="background:linear-gradient(160deg,#7A1017 0%,#4F0B10 100%)">
+        <div class="logo-box" style="height:92px;padding:10px 26px;border-radius:16px">
           <img src="<?!= logo ?>" alt="<?= company ?> logo" style="height:auto;width:240px;max-width:100%"
             onerror="this.replaceWith(document.createTextNode('<?= company ?>'))">
         </div>
@@ -372,7 +357,7 @@
   /* ==========================================================================
      HRMS v2 – App shell
      --------------------------------------------------------------------------
-     1. State + utils + DataTable   5. Router (pillars, sidebar, pages)
+     1. State + utils + DataTable   5. Router (navbar, pages)
      2. API (rpc)                   6. View As (Admin)
      3. Dialogs + toasts            7. Boot
      4. Session + Login
@@ -391,14 +376,46 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { } }
   };
-  if (HUB && HUB.embed) {
-    document.documentElement.classList.add('in-hub');
-    // Inside the Central Dashboard: move the tabs, "More", role switch and refresh into the slim tab bar
-    document.getElementById('hub-tabs').appendChild(document.getElementById('pillar-nav'));
-    const tools = document.getElementById('hub-tools');
-    ['role-switch', 'btn-flow', 'more-menu', 'btn-refresh'].forEach(id => tools.appendChild(document.getElementById(id)));
-  }
   const IN_HUB = !!(HUB && HUB.embed);
+  if (IN_HUB) document.documentElement.classList.add('in-hub');
+
+  /**
+   * Messages to and from the Central Dashboard. Apps Script puts this page in frames inside frames, so a message goes
+   * to every window above; only Central listens. They carry no data, only what is happening:
+   *   ready             the first page is shown (Central closes its loading screen)
+   *   modal             a popup opened or closed (Central hides its controls, which would lie on top of the popup)
+   *   session-expired   Central opens HRMS again with a fresh sign-in
+   */
+  const Hub = {
+    bornAt: Date.now(),
+    modalOpen: false,
+    post(type, extra) {
+      if (!IN_HUB) return;
+      const msg = Object.assign({ source: 'HRMS', type }, extra || {});
+      try {
+        for (let w = window.parent, last = window, n = 0; w && w !== last && n < 8; last = w, w = w.parent, n++) w.postMessage(msg, '*');
+      } catch (e) { /* the page works without the messages */ }
+    },
+    watchModals() {
+      if (!IN_HUB) return;
+      let queued = false;
+      const check = () => {
+        queued = false;
+        const now = !!document.querySelector('[role="dialog"].fixed:not(.hidden)');
+        if (now !== this.modalOpen) { this.modalOpen = now; this.post('modal', { open: now }); }
+      };
+      new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(check); } })
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    }
+  };
+  if (IN_HUB) window.addEventListener('message', e => {
+    const m = e.data;
+    if (m && m.source === 'CENTRAL' && m.type === 'bar' && m.width >= 0 && m.width <= 600) {
+      document.documentElement.style.setProperty('--hub-gap', Number(m.width) + 'px');
+      fitNav();
+      Hub.post('modal', { open: Hub.modalOpen });   // Central may show HRMS again with a popup still open
+    }
+  });
   const App = {
     token: (HUB && HUB.token) || (HUB ? '' : Store.get(TOKEN_KEY)),
     user: null,
@@ -789,8 +806,8 @@
   function toast(msg, type) {
     const wrap = document.createElement('div');
     const isErr = type === 'error';
-    wrap.className = 'fade-in px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 min-w-[250px] max-w-md pointer-events-auto ' +
-      (isErr ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white');
+    wrap.className = 'ui-toast fade-in' + (isErr ? ' err' : '');
+    wrap.setAttribute('role', isErr ? 'alert' : 'status');
     const icon = document.createElement('span');
     icon.className = 'text-lg';
     icon.textContent = isErr ? '⚠️' : '✅';
@@ -863,6 +880,8 @@
     expired(msg) {
       if (!App.token && !App.user) return;
       this.clear();
+      // Central signs in again by itself. Not in the first minute, so a sign-in that keeps failing cannot loop.
+      if (IN_HUB && Date.now() - Hub.bornAt > 60000) { Hub.post('session-expired'); msg = 'Your session has ended. Signing in again through the Central Dashboard...'; }
       Login.show(msg || 'Your session has expired. Please sign in again.');
     },
     async logout() {
@@ -876,6 +895,7 @@
   const Login = {
     show(info) {
       hideLoader();
+      Hub.post('ready');
       $('login-error').classList.add('hidden');
       const box = $('login-info');
       box.textContent = info || '';
@@ -965,7 +985,7 @@
 
   // ---------------------------------------------------------------- 5. ROUTER
   /**
-   * Top tabs ("pillars") and their sidebar links.
+   * Navbar menus ("pillars") and the pages in their dropdowns.
    * phase = the rebuild phase in which a page becomes available.
    * Until a page is registered in PAGES, a "coming in Phase X" card is shown.
    */
@@ -1014,12 +1034,6 @@
     return null;
   }
 
-  function setActivePillar(key) {
-    document.querySelectorAll('[data-pillar]').forEach(b => {
-      b.classList.toggle('is-active', b.dataset.pillar === key);
-    });
-  }
-
   function stageEnabled(stageKey) {
     const list = (App.boot && App.boot.enabledStages) || [];
     return !stageKey || !list.length || list.includes(stageKey);
@@ -1033,48 +1047,80 @@
     return links.map(l => renumber ? Object.assign({}, l, { label: l.label.replace(/^\d+(\.\d+)?\.\s*/, '') }) : l);
   }
 
-  function linkHtml(l, route) {
-    const on = l.id === route;
-    return `<a href="#${esc(l.id)}" data-route="${esc(l.id)}"
-      class="flex items-center px-4 py-3 rounded-xl text-sm font-bold transition-all group ${on ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'}">
-      <span class="mr-3 text-lg">${l.icon}</span>${esc(l.label)}
-      ${(!PAGES[l.id] && l.phase) ? `<span class="ml-auto text-[9px] font-black ${on ? 'text-indigo-200' : 'text-slate-300'}">P${l.phase}</span>` : ''}
-    </a>`;
+  /** Menus shown in the navbar, in this order. A menu with one page opens it directly, the others are dropdowns. */
+  const NAV_PILLARS = ['job', 'recruitment', 'onboarding', 'exit'];
+  const NAV_CARET = '<svg class="nav-caret" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>';
+
+  function renderNav() {
+    const found = findLink(App.route);
+    const active = App.route === 'overview' ? 'overview' : (found ? found.pillar : '');
+    const btn = (attrs, label, on) => `<button type="button" class="nav-btn${on ? ' is-active' : ''}" ${attrs}>${label}</button>`;
+    $('pillar-nav').innerHTML = `<div class="nav-item">${btn('data-route="overview"', 'Dashboard', active === 'overview')}</div>` +
+      NAV_PILLARS.map(k => {
+        const links = visibleLinks(k), title = esc(PILLARS[k].title);
+        if (links.length === 1) return `<div class="nav-item">${btn(`data-route="${esc(links[0].id)}"`, title, active === k)}</div>`;
+        return `<div class="nav-item">${btn(`data-nav="${k}" aria-haspopup="true" aria-expanded="false"`, title + ' ' + NAV_CARET, active === k)}
+          <div class="nav-menu">${links.map(l =>
+            `<a href="#${esc(l.id)}" data-route="${esc(l.id)}" class="nav-link${l.id === App.route ? ' on' : ''}"${l.id === App.route ? ' aria-current="page"' : ''}><span aria-hidden="true">${l.icon}</span>${esc(l.label)}</a>`).join('')}</div></div>`;
+      }).join('');
+    // "More" holds the pages that have no menu of their own
+    document.querySelector('[data-nav="more"]').classList.toggle('is-active', !!active && active !== 'overview' && !NAV_PILLARS.includes(active));
+    document.querySelectorAll('#more-menu [data-route]').forEach(b => b.classList.toggle('on', b.dataset.route === App.route));
+    fitNav();
   }
 
-  function renderSidebar(pillarKey, route) {
-    $('sidebar-pillar-name').textContent = PILLARS[pillarKey].title;
-    $('sidebar-content').innerHTML = '<nav class="space-y-1 px-3">' + visibleLinks(pillarKey).map(l => linkHtml(l, route)).join('') + '</nav>';
-    renderHubSteps(pillarKey, route);
+  /** Uses the menu button when the menus do not fit next to the brand, the tools and Central's own controls */
+  function fitNav() {
+    const root = document.documentElement, bar = $('top-header'), tools = bar.querySelector('.nav-tools');
+    const was = root.classList.contains('nav-compact');
+    root.classList.remove('nav-compact');
+    // The right padding is the room kept for Central's controls, so the tools must end before it
+    const compact = tools.offsetLeft + tools.offsetWidth > bar.clientWidth - parseFloat(getComputedStyle(bar).paddingRight) + 1;
+    root.classList.toggle('nav-compact', compact);
+    if (compact !== was) toggleNavPanel(false);   // only then: Central changes the frame width by 1px while HRMS opens
   }
+  window.addEventListener('resize', fitNav);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
 
-  /** Inside the Central Dashboard the sidebar is hidden: the steps of the tab are shown as a row of chips */
-  function renderHubSteps(pillarKey, route) {
-    if (!IN_HUB) return;
-    const bar = $('hub-subnav');
-    const links = pillarKey ? visibleLinks(pillarKey) : [];
-    bar.classList.toggle('on', links.length > 1);
-    bar.innerHTML = links.length > 1 ? links.map(l =>
-      `<a href="#${esc(l.id)}" data-route="${esc(l.id)}" class="hub-chip${l.id === route ? ' on' : ''}"><span aria-hidden="true">${l.icon}</span>${esc(l.label)}</a>`).join('') : '';
+  /** Opens one dropdown (its .nav-item) and closes the others; null closes all */
+  function openNavMenu(item) {
+    document.querySelectorAll('#main-nav .nav-item').forEach(x => {
+      x.classList.toggle('open', x === item);
+      const b = x.querySelector('[data-nav]');
+      if (b) b.setAttribute('aria-expanded', String(x === item));
+    });
   }
-
-  /** Mobile drawer: every pillar with its links */
-  function renderFullMenu() {
-    $('sidebar-pillar-name').textContent = 'Menu';
-    const keys = Object.keys(PILLARS).filter(k => !PILLARS[k].adminOnly || (App.boot && App.boot.isAdmin));
-    $('sidebar-content').innerHTML = '<nav class="space-y-1 px-3">' +
-      linkHtml({ id: 'overview', label: 'Dashboard', icon: '📊' }, App.route) +
-      keys.map(k => `<p class="px-4 pt-4 pb-1 text-xs font-bold text-slate-400">${esc(PILLARS[k].title)}</p>` +
-        visibleLinks(k).map(l => linkHtml(l, App.route)).join('')).join('') + '</nav>';
+  /** Small screens: shows or hides the whole menu panel */
+  function toggleNavPanel(open) {
+    document.body.classList.toggle('nav-open', open);
+    $('btn-menu').setAttribute('aria-expanded', String(open));
+    if (!open) openNavMenu(null);
   }
-
+  $('btn-menu').addEventListener('click', () => toggleNavPanel(!document.body.classList.contains('nav-open')));
   document.addEventListener('click', e => {
-    const d = e.target.closest('[data-drawer]');
-    if (!d) return;
-    const open = d.dataset.drawer === 'toggle' && !document.body.classList.contains('drawer-open');
-    if (open) renderFullMenu();
-    else { const f = findLink(App.route); if (f) renderSidebar(f.pillar, App.route); }
-    document.body.classList.toggle('drawer-open', open);
+    const b = e.target.closest('[data-nav]');
+    if (b) { const item = b.parentElement; openNavMenu(item.classList.contains('open') ? null : item); return; }
+    if (e.target.closest('.nav-link') || !e.target.closest('#top-header')) toggleNavPanel(false);
+  });
+  // A click inside a frame (Candidate Tracker) or in the Central Dashboard does not reach this page
+  window.addEventListener('blur', () => toggleNavPanel(false));
+  $('main-nav').addEventListener('mouseover', e => {   // one dropdown is open: moving over another menu opens that one
+    const item = e.target.closest('.nav-item'), open = document.querySelector('#main-nav .nav-item.open');
+    if (item && open && item !== open && item.querySelector('[data-nav]') && !document.body.classList.contains('nav-open')) openNavMenu(item);
+  });
+  $('top-header').addEventListener('keydown', e => {
+    const item = e.target.closest('.nav-item');
+    if (e.key === 'Escape') {
+      const b = item && item.classList.contains('open') ? item.querySelector('[data-nav]') : (document.body.classList.contains('nav-open') ? $('btn-menu') : null);
+      if (item && item.classList.contains('open')) openNavMenu(null); else toggleNavPanel(false);
+      if (b) b.focus();
+      return;
+    }
+    if (!item || !item.querySelector('[data-nav]') || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault();
+    openNavMenu(item);
+    const links = Array.from(item.querySelectorAll('.nav-link:not(.hidden)')), at = links.indexOf(document.activeElement);
+    links[(at + (e.key === 'ArrowDown' ? 1 : (at < 0 ? 0 : -1)) + links.length) % links.length].focus();
   });
 
   async function navigate(route, opts) {
@@ -1093,19 +1139,9 @@
 
     hideLoader();
     destroyCharts();
-    document.body.classList.remove('drawer-open');
-    const sidebar = $('main-sidebar');
-    if (route === 'overview') {
-      sidebar.classList.add('hidden');
-      renderHubSteps(null, route);
-      setActivePillar('overview');
-      $('page-title').textContent = 'Dashboard';
-    } else {
-      sidebar.classList.toggle('hidden', found.pillar === 'flow');   // the flow chart uses the full width
-      renderSidebar(found.pillar, route);
-      setActivePillar(found.pillar);
-      $('page-title').textContent = found.link.label;
-    }
+    toggleNavPanel(false);
+    renderNav();
+    $('page-title').textContent = found ? found.link.label : 'Dashboard';
 
     const el = $('app-content');
     el.style.padding = '';   // the Candidate Tracker page removes it to use the full area
@@ -1123,12 +1159,6 @@
     } finally {
       if (alive()) hideLoader();
     }
-  }
-
-  function openPillar(key) {
-    if (key === 'overview') return navigate('overview');
-    const p = PILLARS[key];
-    if (p) navigate(p.links[0].id);
   }
 
   function renderPlaceholder(el, link) {
@@ -1156,12 +1186,10 @@
     $('btn-retry').addEventListener('click', retry);
   }
 
-  // Single delegated listener for all data-route / data-pillar clicks
+  // Single delegated listener for all data-route clicks
   document.addEventListener('click', e => {
     const r = e.target.closest('[data-route]');
-    if (r) { e.preventDefault(); navigate(r.dataset.route); return; }
-    const p = e.target.closest('[data-pillar]');
-    if (p) { e.preventDefault(); openPillar(p.dataset.pillar); }
+    if (r) { e.preventDefault(); navigate(r.dataset.route); }
   });
 
   google.script.history.setChangeHandler(e => {
@@ -1259,8 +1287,8 @@
     $('user-name').textContent = b.user.name || b.user.email;
     $('user-role').textContent = b.user.role;
     RoleSwitch.render(b.roles, b.user.role);
-    $('brand-name').textContent = b.company || '';
     document.querySelectorAll('[data-more-admin]').forEach(x => x.classList.toggle('hidden', !b.isAdmin));
+    renderNav();
     if (mountViewAs) { ViewAs.unmount(); if (b.canViewAs) ViewAs.mount(b.viewAsUsers); }
   }
 
@@ -1293,7 +1321,7 @@
       const start = (App.initialHash && findLink(App.initialHash)) ? App.initialHash : 'overview';
       App.initialHash = '';
       const token = App.token;
-      navigate(start, { fromHistory: true }).then(() => setTimeout(() => { if (App.token === token) warmTabs(); }, 1500));
+      navigate(start, { fromHistory: true }).then(() => { Hub.post('ready'); return new Promise(r => requestAnimationFrame(r)); }).then(() => setTimeout(() => { if (App.token === token) warmTabs(); }, 1500));
     };
     // Reopening the app: the header and the page are shown at once from the saved copy,
     // while the session is checked with the server at the same time
@@ -1324,23 +1352,6 @@
 
   $('btn-logout').addEventListener('click', () => Session.logout());
 
-  // Hide / show the menu (remembered on this browser)
-  (function () {
-    const KEY = 'hrms_side_hidden';
-    let hidden = false;
-    try { hidden = localStorage.getItem(KEY) === '1'; } catch (e) { /* storage blocked: not remembered */ }
-    const apply = () => {
-      document.body.classList.toggle('side-hidden', hidden);
-      $('btn-sidebar').setAttribute('aria-pressed', String(hidden));
-      $('btn-sidebar').querySelector('span').textContent = hidden ? 'Show menu' : 'Hide menu';
-    };
-    $('btn-sidebar').addEventListener('click', () => {
-      hidden = !hidden;
-      try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch (e) { /* ignore */ }
-      apply();
-    });
-    apply();
-  })();
   $('btn-refresh').addEventListener('click', async () => {
     const icon = $('refresh-icon');
     icon.classList.add('animate-spin');
@@ -1356,21 +1367,13 @@
   });
   $('btn-open-sheet').addEventListener('click', () => { if (App.boot) window.open(App.boot.sheetUrl, '_blank'); });
 
-  // "More" menu: toggle, close after a choice, close on outside click
-  $('more-toggle').addEventListener('click', e => {
-    e.stopPropagation();
-    const open = $('more-list').classList.toggle('hidden') === false;
-    $('more-toggle').setAttribute('aria-expanded', String(open));
-  });
-  $('more-list').addEventListener('click', () => $('more-list').classList.add('hidden'));
-  document.addEventListener('click', e => {
-    if (!$('more-menu').contains(e.target)) $('more-list').classList.add('hidden');
-  });
   $('btn-open-form').addEventListener('click', () => {
     const fallbackUrl = 'https://script.google.com/macros/s/AKfycbwyMPjQ85OVC-yWCuhuMxn1Cv52Z60nufjipVFjl8S_re_D0AzNjPPbcTJHSKvj32O2lg/exec';
     const url = (App.boot && App.boot.settings && App.boot.settings.CANDIDATE_FORM_URL) || fallbackUrl;
     window.open(url, '_blank');
   });
+
+  Hub.watchModals();
 
   // Boot runs after the page files below have registered their pages
   google.script.url.getLocation(loc => {
@@ -1416,10 +1419,10 @@ function chartsReady_() {
 const SOURCE_COLORS = ['#0077b5', '#ff751a', '#2164f3', '#4f46e5', '#f43f5e', '#25D366', '#8b5cf6', '#ec4899', '#0668E1', '#64748b'];
 const CALL_COLORS = {
   'Shortlist': '#10b981', 'Call Later': '#3b82f6', 'Did Not Pick': '#f59e0b',
-  'Reject': '#ef4444', 'Not Interested': '#64748b', 'Wrong Number': '#a855f7'
+  'Reject': '#ef4444', 'Not Interested': '#766D67', 'Wrong Number': '#a855f7'
 };
-const DB = { navy: '#0B2545', blue: '#0090CE', sky: '#6EC1E4', green: '#16a34a', amber: '#d97706', red: '#dc2626', ink: '#1e293b', mute: '#64748b' };
-const TONE = { green: DB.green, amber: DB.amber, red: DB.red, grey: '#94a3b8' };
+const DB = { navy: '#7A1017', blue: '#CC2F3A', sky: '#E0646C', green: '#16a34a', amber: '#d97706', red: '#dc2626', ink: '#2B2724', mute: '#766D67' };
+const TONE = { green: DB.green, amber: DB.amber, red: DB.red, grey: '#A59C95' };
 /** Long lists scroll inside their card instead of stretching it */
 const DB_SCROLL = 'max-h-[300px] overflow-y-auto pr-1';
 
@@ -1609,24 +1612,24 @@ PAGES.overview = async function (el, alive) {
     const seg = (n, c) => n ? `<div class="h-full flex items-center justify-center text-[10px] font-black text-white" style="width:${(n / tot) * 100}%;background:${c}">${n}</div>` : '';
     return `<button type="button" data-dk="${esc('dept:' + x.name)}" title="Click for details" class="w-full flex items-center gap-3 py-1.5 text-left hover:bg-slate-50 rounded">
       <span class="w-24 text-[12px] font-bold text-slate-700 truncate" title="${esc(x.name)}">${esc(x.name)}</span>
-      <div class="flex-1"><div class="h-5 rounded-sm overflow-hidden flex" style="width:${(tot / maxDept) * 100}%;min-width:28px">${seg(x.closed, DB.navy)}${seg(x.open, DB.blue)}</div></div>
+      <div class="flex-1"><div class="h-5 rounded-sm overflow-hidden flex" style="width:${(tot / maxDept) * 100}%;min-width:28px">${seg(x.closed, DB.navy)}${seg(x.open, DB.sky)}</div></div>
       <span class="w-6 text-right text-[12px] font-black text-slate-700">${tot}</span></button>`;
   }).join('') : dbEmpty('No requisitions yet.');
   const mixText = [d.mix.replacement ? d.mix.replacement + ' replacement' + (d.mix.replacement === 1 ? '' : 's') : '', d.mix.fresh ? d.mix.fresh + ' new position' + (d.mix.fresh === 1 ? '' : 's') : '', d.mix.intern ? d.mix.intern + ' intern' : ''].filter(Boolean).join(', ');
   const deptPanel = dbPanel('Vacancy status by department', fmtNum(k.totalVac) + ' positions',
-    dbLegend([['Closed', DB.navy], ['Open', DB.blue]]) + `<div class="flex-1 ${DB_SCROLL}">${deptBars}</div>
+    dbLegend([['Closed', DB.navy], ['Open', DB.sky]]) + `<div class="flex-1 ${DB_SCROLL}">${deptBars}</div>
     <div class="grid grid-cols-2 gap-3 mt-4">
-      <button type="button" data-dk="committed" title="Click for details" class="text-left rounded-xl px-3 py-2 hover:shadow-md transition" style="background:#EAF4FA"><p class="text-lg font-black" style="color:${DB.navy}">${d.money.hires ? dbLakh(d.money.committed) : '-'}</p><p class="text-[10px] text-slate-500 leading-snug">Annual CTC committed \u2014 ${fmtNum(d.money.hires)} hire${d.money.hires === 1 ? '' : 's'}</p></button>
-      <button type="button" data-dk="uplift" title="Click for details" class="text-left rounded-xl px-3 py-2 hover:shadow-md transition" style="background:#EAF4FA"><p class="text-lg font-black" style="color:${DB.navy}">${d.money.replacements ? (d.money.uplift >= 0 ? '+' : '-') + dbLakh(Math.abs(d.money.uplift)) : '-'}</p><p class="text-[10px] text-slate-500 leading-snug">p.a. vs exiting incumbents (${fmtNum(d.money.replacements)} replacement${d.money.replacements === 1 ? '' : 's'})</p></button>
+      <button type="button" data-dk="committed" title="Click for details" class="text-left rounded-xl px-3 py-2 hover:shadow-md transition" style="background:#FDF3F3"><p class="text-lg font-black" style="color:${DB.navy}">${d.money.hires ? dbLakh(d.money.committed) : '-'}</p><p class="text-[10px] text-slate-500 leading-snug">Annual CTC committed \u2014 ${fmtNum(d.money.hires)} hire${d.money.hires === 1 ? '' : 's'}</p></button>
+      <button type="button" data-dk="uplift" title="Click for details" class="text-left rounded-xl px-3 py-2 hover:shadow-md transition" style="background:#FDF3F3"><p class="text-lg font-black" style="color:${DB.navy}">${d.money.replacements ? (d.money.uplift >= 0 ? '+' : '-') + dbLakh(Math.abs(d.money.uplift)) : '-'}</p><p class="text-[10px] text-slate-500 leading-snug">p.a. vs exiting incumbents (${fmtNum(d.money.replacements)} replacement${d.money.replacements === 1 ? '' : 's'})</p></button>
     </div>
     <p class="text-[10px] text-slate-400 mt-3">${mixText ? 'Mix of closures: ' + esc(mixText) + '.' : 'No closures yet.'}</p>`);
 
   // ---------------------------------------------------------------- candidate funnel
-  const shades = ['#0B2545', '#13407a', '#1565a8', '#1f86c8', '#4aa6dc', '#7cc4ea'];
+  const shades = ['#4F0B10', '#7A1017', '#951019', '#B4141E', '#CC2F3A', '#D9505A'];
   const fMax = Math.max(1, d.funnel[0].n);
   const funnelRows = d.funnel.map((f, i) => `
     <button type="button" data-dk="${i === 0 ? 'profiles' : 'fun:' + i}" title="Click for details" class="w-full grid items-center gap-3 py-1.5 text-left group" style="grid-template-columns:34% 1fr 15%">
-      <span class="min-w-0"><span class="block text-[12px] font-black text-slate-700 group-hover:text-sky-700 leading-tight">${esc(f.label)}</span><span class="block text-[10px] text-slate-400">${esc(f.sub)}</span></span>
+      <span class="min-w-0"><span class="block text-[12px] font-black text-slate-700 group-hover:text-indigo-700 leading-tight">${esc(f.label)}</span><span class="block text-[10px] text-slate-400">${esc(f.sub)}</span></span>
       <span class="flex justify-center"><span class="h-8 rounded-md flex items-center justify-center text-white text-[13px] font-black" style="width:${Math.max(18, (f.n / fMax) * 100)}%;background:${shades[i]}">${fmtNum(f.n)}</span></span>
       <span class="text-right text-[12px] font-black" style="color:${DB.blue}">${f.pct}%</span>
     </button>`).join('');
@@ -1641,12 +1644,12 @@ PAGES.overview = async function (el, alive) {
       <span class="w-36 text-[11px] font-bold text-slate-700 truncate" title="${esc(x.label)}">${esc(x.label)}</span>
       <div class="flex-1"><div class="h-4 rounded-sm overflow-hidden flex" style="width:${(x.total / tMax) * 100}%;min-width:14px">
         ${x.a ? `<div class="h-full flex items-center justify-center text-[10px] font-black text-white" style="width:${(x.a / x.total) * 100}%;background:${DB.navy}">${x.a}</div>` : ''}
-        ${x.b ? `<div class="h-full flex items-center justify-center text-[10px] font-black text-white" style="width:${(x.b / x.total) * 100}%;background:${DB.blue}">${x.b}</div>` : ''}
+        ${x.b ? `<div class="h-full flex items-center justify-center text-[10px] font-black text-white" style="width:${(x.b / x.total) * 100}%;background:${DB.sky}">${x.b}</div>` : ''}
       </div></div>
       <span class="w-8 text-right text-[12px] font-black text-slate-700">${x.total}</span></button>`).join('')
     : dbEmpty('Needs approval, offer and joining dates of closed positions.');
   const tthPanel = dbPanel('Time to hire \u2014 closed positions', 'Days from vacancy approval',
-    dbLegend([['Approval \u2192 offer', DB.navy], ['Offer \u2192 joining', DB.blue]]) + `<div class="flex-1 ${DB_SCROLL}">${tthRows}</div>`);
+    dbLegend([['Approval \u2192 offer', DB.navy], ['Offer \u2192 joining', DB.sky]]) + `<div class="flex-1 ${DB_SCROLL}">${tthRows}</div>`);
 
   // ---------------------------------------------------------------- open positions and risk
   const dot = r => `<span class="inline-block w-3 h-3 rounded-full" style="background:${TONE[r]}"></span>`;
@@ -1665,7 +1668,7 @@ PAGES.overview = async function (el, alive) {
         <th class="py-2 px-2 rounded-l sticky top-0" style="background:${DB.navy}" colspan="2">Position</th><th class="py-2 pr-2 sticky top-0" style="background:${DB.navy}">Department</th><th class="py-2 pr-2 sticky top-0" style="background:${DB.navy}">Type</th><th class="py-2 pr-2 sticky top-0" style="background:${DB.navy}">Approved</th><th class="py-2 px-2 text-right rounded-r sticky top-0" style="background:${DB.navy}">Ageing</th></tr></thead>
       <tbody>${openRows}</tbody></table></div>
       ${d.open.total > d.open.rows.length ? `<p class="text-[10px] text-slate-400 mt-2">Showing ${d.open.rows.length} of ${d.open.total} open positions. Click the Open positions counter for the full list.</p>` : ''}
-      <p class="text-[10px] text-slate-400 mt-2"><span style="color:${DB.red}">\u25CF</span> no viable pipeline or aged over 60 days &nbsp; <span style="color:${DB.amber}">\u25CF</span> candidates in process &nbsp; <span style="color:${DB.green}">\u25CF</span> closure likely (management round or later) &nbsp; <span style="color:#94a3b8">\u25CF</span> waiting for approval, ageing from creation</p>`
+      <p class="text-[10px] text-slate-400 mt-2"><span style="color:${DB.red}">\u25CF</span> no viable pipeline or aged over 60 days &nbsp; <span style="color:${DB.amber}">\u25CF</span> candidates in process &nbsp; <span style="color:${DB.green}">\u25CF</span> closure likely (management round or later) &nbsp; <span style="color:#A59C95">\u25CF</span> waiting for approval, ageing from creation</p>`
     : dbEmpty('No open positions.'));
 
   // ---------------------------------------------------------------- why candidates drop out
@@ -1684,7 +1687,7 @@ PAGES.overview = async function (el, alive) {
       <span class="w-6 h-6 rounded-full text-white text-[11px] font-black flex items-center justify-center flex-shrink-0" style="background:${TONE[x.tone] || DB.blue}">${i + 1}</span>
       <p class="text-[12px] text-slate-700 leading-snug">${esc(x.text)}</p></button>`).join('') : dbEmpty('Insights appear once there is data.');
   const insightPanel = `
-    <section class="rounded-2xl border shadow-sm p-5 flex flex-col" style="background:#EAF4FA;border-color:#cfe5f2">
+    <section class="rounded-2xl border shadow-sm p-5 flex flex-col" style="background:#FDF3F3;border-color:#F6C9CC">
       <h3 class="text-[11px] font-black uppercase tracking-wider text-slate-700 flex items-center gap-2 mb-2"><span class="inline-block w-1 h-4 rounded-sm" style="background:${DB.blue}"></span>Key insights</h3>
       ${insightRows}
     </section>`;
@@ -1754,7 +1757,7 @@ function renderCallChart(calls) {
       datasets: calls.categories.map(cat => ({
         label: cat,
         data: labels.map(day => (calls.byDay[day] || {})[cat] || 0),
-        backgroundColor: CALL_COLORS[cat] || '#94a3b8',
+        backgroundColor: CALL_COLORS[cat] || '#A59C95',
         borderRadius: 4
       }))
     },
@@ -1768,7 +1771,7 @@ function renderCallChart(calls) {
         datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, color: '#fff', font: { weight: 'bold', size: 10 } }
       },
       scales: {
-        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f8fafc' } },
+        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#FAF8F6' } },
         x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } }
       }
     }
@@ -1788,7 +1791,7 @@ function renderCallChart(calls) {
 <!-- ===================== CREATE / EDIT REQUISITION ===================== -->
 <div id="job-modal" class="fixed inset-0 bg-slate-900/70 z-[80] hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden border border-slate-200">
-    <div class="px-8 py-6 bg-gradient-to-r from-orange-500 to-indigo-700 flex justify-between items-center" style="border-bottom:4px solid #c2500a">
+    <div class="px-8 py-6 bg-gradient-to-r from-orange-500 to-indigo-700 flex justify-between items-center" style="border-bottom:4px solid #4F0B10">
       <div>
         <h3 id="jm-heading" class="font-bold text-white text-2xl tracking-tight">Create New Requisition</h3>
         <p class="text-white/90 text-sm mt-1 font-medium">Fill in the details of the new job opening</p>
@@ -1798,7 +1801,7 @@ function renderCallChart(calls) {
       </button>
     </div>
 
-    <form id="jm-form" novalidate class="p-8 space-y-6 max-h-[75vh] overflow-y-auto" style="background:#fffaf3">
+    <form id="jm-form" novalidate class="p-8 space-y-6 max-h-[75vh] overflow-y-auto" style="background:#FAF8F6">
       <input type="hidden" id="jm-id">
       <p id="jm-change-note" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3"></p>
 
@@ -1908,7 +1911,7 @@ function renderCallChart(calls) {
         </div>
         <div>
           <p class="block text-xs font-bold text-slate-500 mb-2 ml-1">Job description (PDF, max 10 MB)</p>
-          <label for="jm-jd" class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-2xl cursor-pointer hover:bg-orange-50 hover:border-orange-400 transition-all" style="border-color:var(--line);background:#fffaf3">
+          <label for="jm-jd" class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-2xl cursor-pointer hover:bg-orange-50 hover:border-orange-400 transition-all" style="border-color:var(--line);background:#FAF8F6">
             <span id="jm-jd-label" class="text-xs text-slate-500 font-medium px-4 text-center">Click to upload the JD <span class="font-bold text-indigo-600">(PDF only)</span></span>
           </label>
           <input type="file" id="jm-jd" accept="application/pdf" class="hidden">
@@ -1946,7 +1949,7 @@ function renderCallChart(calls) {
         <button type="button" id="tp-print-btn" class="px-4 py-2 text-xs font-bold bg-white/15 hover:bg-white/25 text-white rounded-xl transition-all flex items-center gap-1.5 border border-white/20">
           <span>🖨️</span> Print / PDF
         </button>
-        <button type="button" id="tp-download-btn" class="fms-btn" style="background:#e8923a">
+        <button type="button" id="tp-download-btn" class="fms-btn" style="background:#B4141E">
           <span>⬇️</span> Download Word (.doc)
         </button>
         <button type="button" data-close="job-template-preview-modal" class="text-orange-100 hover:text-white p-2 rounded-full hover:bg-white/15" aria-label="Close">
@@ -2120,10 +2123,10 @@ function renderCallChart(calls) {
 
 <style>
   .jm-input {
-    width: 100%; background: #fffdfa; border: 1px solid var(--line); border-radius: .75rem;
+    width: 100%; background: #FAF8F6; border: 1px solid var(--line); border-radius: .75rem;
     padding: .75rem; font-size: .875rem; outline: none; transition: border-color .2s, box-shadow .2s, background-color .2s;
   }
-  .jm-input:focus { border-color: #d4500a; background: #ffffff; box-shadow: 0 0 0 3px rgba(212, 80, 10, .14); }
+  .jm-input:focus { border-color: #B4141E; background: #ffffff; box-shadow: 0 0 0 3px rgba(180, 20, 30, .14); }
   #approval-modal > div { max-height: 94vh; display: flex; flex-direction: column; }
   #approval-modal > div > div:nth-child(2) { overflow-y: auto; }
 </style>
@@ -3323,7 +3326,7 @@ PAGES.jd_post_portal = async function (el, alive) {
       </div>
       <div>
         <p class="block text-xs font-bold text-slate-500 mb-1">Word file</p>
-        <label for="jt-file" class="flex items-center justify-center w-full h-24 border-2 border-dashed rounded-2xl cursor-pointer hover:bg-orange-50 hover:border-orange-400 transition" style="border-color:var(--line);background:#fffaf3">
+        <label for="jt-file" class="flex items-center justify-center w-full h-24 border-2 border-dashed rounded-2xl cursor-pointer hover:bg-orange-50 hover:border-orange-400 transition" style="border-color:var(--line);background:#FAF8F6">
           <span id="jt-file-label" class="text-xs text-slate-500 font-medium px-4 text-center">Click to choose a .docx file</span>
         </label>
         <input type="file" id="jt-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
@@ -3823,7 +3826,7 @@ PAGES.jd_templates = async function (el, alive) {
 <!--  JD TEMPLATES ↔ JOB CREATION FORM                                      -->
 <!-- ===================================================================== -->
 <style>
-  .jt-card { border: 2px dashed #fdba74; background: #fffaf3; border-radius: 1rem; padding: 1rem 1.1rem; }
+  .jt-card { border: 2px dashed #EE9DA2; background: #FAF8F6; border-radius: 1rem; padding: 1rem 1.1rem; }
   .jt-card.is-ready { border-style: solid; border-color: #10b981; background: #f0fdf4; }
   .jt-card.is-stale { border-color: #f59e0b; background: #fffbeb; }
 </style>
@@ -4374,11 +4377,11 @@ new MutationObserver(() => {
 <!-- ===================================================================== -->
 <style>
   .ep-list { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 40; background: #fff;
-             border: 1px solid var(--line); border-radius: .75rem; box-shadow: 0 14px 34px rgba(124, 45, 6, .16);
+             border: 1px solid var(--line); border-radius: .75rem; box-shadow: 0 14px 34px rgba(26, 23, 21, .16);
              max-height: 280px; overflow-y: auto; min-width: 280px; }
-  .ep-opt { padding: .55rem .75rem; cursor: pointer; border-bottom: 1px solid #f3ece3; }
+  .ep-opt { padding: .55rem .75rem; cursor: pointer; border-bottom: 1px solid #F3F0ED; }
   .ep-opt:last-child { border-bottom: 0; }
-  .ep-opt[aria-selected="true"], .ep-opt:hover { background: #fff1e0; }
+  .ep-opt[aria-selected="true"], .ep-opt:hover { background: #FBE4E5; }
 </style>
 <script>
 /* ==========================================================================
@@ -5501,90 +5504,90 @@ PAGES.candidate_tracker = async function (el, alive) {
   .jv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .jv-docgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
   @media (max-width: 800px) { .jv-head, .jv-two { grid-template-columns: minmax(0, 1fr); } .jv-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .jv-pulse { box-shadow: 0 0 0 0 rgba(79, 70, 229, .5); animation: jvPulse 1.6s infinite; }
-  @keyframes jvPulse { 0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, .55); } 70% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); } 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); } }
+  .jv-pulse { box-shadow: 0 0 0 0 rgba(180, 20, 30, .5); animation: jvPulse 1.6s infinite; }
+  @keyframes jvPulse { 0% { box-shadow: 0 0 0 0 rgba(180, 20, 30, .55); } 70% { box-shadow: 0 0 0 12px rgba(180, 20, 30, 0); } 100% { box-shadow: 0 0 0 0 rgba(180, 20, 30, 0); } }
   .st-card { text-align: left; border-radius: 1.1rem; border: 1px solid; padding: 1rem 1.1rem; transition: transform .12s, box-shadow .12s; }
-  .st-card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -8px rgba(15, 23, 42, .25); }
+  .st-card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -8px rgba(26, 23, 21, .25); }
   .st-card[aria-pressed="true"] { box-shadow: 0 0 0 3px currentColor; }
   @media (prefers-reduced-motion: reduce) { .jv-pulse { animation: none; } }
-  .fd-out { border-color: #e2e8f0; background: #fff; color: #334155; transition: background-color .15s, border-color .15s; }
+  .fd-out { border-color: #E7E2DE; background: #fff; color: #433D39; transition: background-color .15s, border-color .15s; }
   .fd-out[data-outcome="hired"][aria-pressed="true"]     { border-color: #10b981; background: #ecfdf5; color: #065f46; }
   .fd-out[data-outcome="declined"][aria-pressed="true"]  { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
   .fd-out[data-outcome="withdrawn"][aria-pressed="true"] { border-color: #f43f5e; background: #fff1f2; color: #9f1239; }
-  .iv-mode, .iv-out { border-color: #e2e8f0; background: #fff; color: #334155; transition: background-color .15s, border-color .15s; }
-  .iv-mode[aria-pressed="true"] { border-color: #6366f1; background: #eef2ff; color: #3730a3; }
+  .iv-mode, .iv-out { border-color: #E7E2DE; background: #fff; color: #433D39; transition: background-color .15s, border-color .15s; }
+  .iv-mode[aria-pressed="true"] { border-color: #CC2F3A; background: #FDF3F3; color: #7A1017; }
   .iv-out[data-outcome="Selected"][aria-pressed="true"] { border-color: #10b981; background: #ecfdf5; color: #065f46; }
   .iv-out[data-outcome="Rejected"][aria-pressed="true"] { border-color: #f43f5e; background: #fff1f2; color: #9f1239; }
   .iv-out[data-outcome="On Hold"][aria-pressed="true"]  { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
-  .iv-out[data-outcome="No Show"][aria-pressed="true"]  { border-color: #64748b; background: #f1f5f9; color: #1e293b; }
-  .iv-star { font-size: 1.6rem; line-height: 1; color: #cbd5e1; padding: 0 .1rem; transition: color .1s, transform .1s; }
+  .iv-out[data-outcome="No Show"][aria-pressed="true"]  { border-color: #766D67; background: #F3F0ED; color: #2B2724; }
+  .iv-star { font-size: 1.6rem; line-height: 1; color: #D3CCC6; padding: 0 .1rem; transition: color .1s, transform .1s; }
   .iv-star:hover { transform: scale(1.1); }
   .iv-star.on { color: #f59e0b; }
-  .as-dec { border-color: #e2e8f0; background: #fff; color: #334155; transition: background-color .15s, border-color .15s; }
+  .as-dec { border-color: #E7E2DE; background: #fff; color: #433D39; transition: background-color .15s, border-color .15s; }
   .as-dec[data-decision="Passed"][aria-pressed="true"]   { border-color: #10b981; background: #ecfdf5; color: #065f46; }
   .as-dec[data-decision="Rejected"][aria-pressed="true"] { border-color: #f43f5e; background: #fff1f2; color: #9f1239; }
   /* ---------- form controls (modals) ---------- */
   .rc-input {
-    width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: .75rem;
+    width: 100%; background: #FAF8F6; border: 1px solid #E7E2DE; border-radius: .75rem;
     padding: .7rem .8rem; font-size: .875rem; outline: none; transition: border-color .2s, box-shadow .2s, background-color .2s;
   }
-  .rc-input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 3px rgba(99, 102, 241, .15); }
-  .rc-label { display: block; font-size: 11px; font-weight: 800; color: #64748b; margin: 0 0 .4rem .2rem; }
+  .rc-input:focus { border-color: #CC2F3A; background: #fff; box-shadow: 0 0 0 3px rgba(204, 47, 58, .15); }
+  .rc-label { display: block; font-size: 11px; font-weight: 800; color: #766D67; margin: 0 0 .4rem .2rem; }
   .rc-chip {
-    padding: .35rem .75rem; border-radius: 999px; border: 1px solid #c7d2fe; background: #eef2ff;
-    color: #4338ca; font-size: 11px; font-weight: 700; transition: background-color .15s;
+    padding: .35rem .75rem; border-radius: 999px; border: 1px solid #F6C9CC; background: #FDF3F3;
+    color: #951019; font-size: 11px; font-weight: 700; transition: background-color .15s;
   }
-  .rc-chip:hover { background: #e0e7ff; }
-  .rc-range { width: 100%; accent-color: #4f46e5; cursor: pointer; }
+  .rc-chip:hover { background: #FBE4E5; }
+  .rc-range { width: 100%; accent-color: #B4141E; cursor: pointer; }
   .rc-outcome { transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
   .rc-outcome[aria-checked="true"] { transform: translateY(-1px); }
 
   /* ---------- page chrome ---------- */
-  .rc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+  .rc-card { background: #fff; border: 1px solid #E7E2DE; border-radius: 1.25rem; box-shadow: 0 1px 2px rgba(26, 23, 21, .04); }
   .rc-addbtn {
     display: inline-flex; align-items: center; gap: .45rem; padding: .8rem 1.25rem; border-radius: .9rem;
-    border: 1px solid #c7d2fe; background: #fff; color: #4f46e5; font-weight: 800; font-size: .95rem;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, .05); transition: background-color .15s, border-color .15s;
+    border: 1px solid #F6C9CC; background: #fff; color: #B4141E; font-weight: 800; font-size: .95rem;
+    box-shadow: 0 1px 2px rgba(26, 23, 21, .05); transition: background-color .15s, border-color .15s;
   }
-  .rc-addbtn:hover { background: #eef2ff; border-color: #a5b4fc; }
+  .rc-addbtn:hover { background: #FDF3F3; border-color: #EE9DA2; }
 
   .rc-bigtab {
     display: inline-flex; align-items: center; gap: .6rem; padding: .8rem 1.3rem; border-radius: .8rem;
-    border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: .8rem; font-weight: 800;
+    border: 1px solid #E7E2DE; background: #fff; color: #5A524D; font-size: .8rem; font-weight: 800;
     letter-spacing: .1em; text-transform: uppercase; transition: background-color .15s, color .15s, border-color .15s;
   }
-  .rc-bigtab:hover { border-color: #c7d2fe; color: #4338ca; }
-  .rc-bigtab[aria-selected="true"] { background: #4f46e5; border-color: #4f46e5; color: #fff; box-shadow: 0 6px 14px -6px rgba(79, 70, 229, .6); }
-  .rc-bigtab-count { padding: .1rem .5rem; border-radius: 999px; font-size: 10px; letter-spacing: 0; background: #f1f5f9; color: #475569; }
+  .rc-bigtab:hover { border-color: #F6C9CC; color: #951019; }
+  .rc-bigtab[aria-selected="true"] { background: #B4141E; border-color: #B4141E; color: #fff; box-shadow: 0 6px 14px -6px rgba(180, 20, 30, .6); }
+  .rc-bigtab-count { padding: .1rem .5rem; border-radius: 999px; font-size: 10px; letter-spacing: 0; background: #F3F0ED; color: #5A524D; }
   .rc-bigtab[aria-selected="true"] .rc-bigtab-count { background: rgba(255, 255, 255, .2); color: #fff; }
 
   .rc-search {
-    width: 100%; padding: .7rem .9rem .7rem 2.5rem; border: 1px solid #cbd5e1; border-radius: .6rem;
+    width: 100%; padding: .7rem .9rem .7rem 2.5rem; border: 1px solid #D3CCC6; border-radius: .6rem;
     font-size: .875rem; outline: none; background: #fff; transition: border-color .15s, box-shadow .15s;
   }
-  .rc-search:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .15); }
+  .rc-search:focus { border-color: #CC2F3A; box-shadow: 0 0 0 3px rgba(204, 47, 58, .15); }
   .rc-fchip {
-    padding: .6rem 1.15rem; border-radius: .8rem; border: 1px solid #e2e8f0; background: #fff; color: #334155;
+    padding: .6rem 1.15rem; border-radius: .8rem; border: 1px solid #E7E2DE; background: #fff; color: #433D39;
     font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; transition: background-color .15s, border-color .15s;
   }
-  .rc-fchip:hover { border-color: #c7d2fe; }
-  .rc-fchip[aria-pressed="true"] { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  .rc-fchip:hover { border-color: #F6C9CC; }
+  .rc-fchip[aria-pressed="true"] { background: #B4141E; border-color: #B4141E; color: #fff; }
   .rc-select {
-    padding: .5rem .75rem; border: 1px solid #e2e8f0; border-radius: .6rem; font-size: .8rem;
-    background: #f8fafc; color: #475569; font-weight: 600; outline: none;
+    padding: .5rem .75rem; border: 1px solid #E7E2DE; border-radius: .6rem; font-size: .8rem;
+    background: #FAF8F6; color: #5A524D; font-weight: 600; outline: none;
   }
-  .rc-select:focus { border-color: #6366f1; }
+  .rc-select:focus { border-color: #CC2F3A; }
   .rc-quick { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .75rem; border-radius: .6rem; font-size: 11px; font-weight: 800; border: 1px solid; }
   .rc-quick[aria-pressed="true"] { box-shadow: 0 0 0 2px currentColor; }
 
   /* ---------- cell pieces ---------- */
-  .rc-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; color: #334155; white-space: nowrap; }
-  .rc-cid { font-weight: 600; color: #1e293b; white-space: nowrap; }
+  .rc-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; color: #433D39; white-space: nowrap; }
+  .rc-cid { font-weight: 600; color: #2B2724; white-space: nowrap; }
   .rc-reqid {
     display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 800;
-    color: #4338ca; background: #eef2ff; border: 1px solid #e0e7ff; border-radius: .4rem; padding: .2rem .5rem; white-space: nowrap;
+    color: #951019; background: #FDF3F3; border: 1px solid #FBE4E5; border-radius: .4rem; padding: .2rem .5rem; white-space: nowrap;
   }
-  .rc-src { display: inline-block; background: #111827; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: .32rem .6rem; border-radius: .4rem; white-space: nowrap; }
+  .rc-src { display: inline-block; background: #1A1715; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: .32rem .6rem; border-radius: .4rem; white-space: nowrap; }
   .rc-status { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: .32rem .85rem; border-radius: 999px; border: 1px solid; white-space: nowrap; }
   .rc-status--pending     { background: #fefce8; color: #b45309; border-color: #fde68a; }
   .rc-status--pipeline    { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
@@ -5597,42 +5600,42 @@ PAGES.candidate_tracker = async function (el, alive) {
   }
   .rc-ico:hover { filter: brightness(.95); }
   .rc-ico:active { transform: scale(.96); }
-  .rc-ico:focus-visible, .rc-fchip:focus-visible, .rc-bigtab:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
-  .rc-ico--indigo  { background: #eef2ff; color: #4f46e5; border-color: #e0e7ff; }
+  .rc-ico:focus-visible, .rc-fchip:focus-visible, .rc-bigtab:focus-visible { outline: 2px solid #CC2F3A; outline-offset: 2px; }
+  .rc-ico--indigo  { background: #FDF3F3; color: #B4141E; border-color: #FBE4E5; }
   .rc-ico--emerald { background: #ecfdf5; color: #059669; border-color: #d1fae5; }
   .rc-ico--blue    { background: #eff6ff; color: #2563eb; border-color: #dbeafe; }
   .rc-ico--violet  { background: #f5f3ff; color: #7c3aed; border-color: #ede9fe; }
-  .rc-ico[data-act="hub"] { background: #2563eb; color: #ffffff; border-color: #2563eb; }
-  .rc-ico[data-act="hub"]:hover { background: #1d4ed8; filter: none; }
-  .rc-ico--solid   { background: #2563eb; color: #ffffff; border-color: #2563eb; }
-  .rc-ico--solid:hover { background: #1d4ed8; filter: none; }
+  .rc-ico[data-act="hub"] { background: #B4141E; color: #ffffff; border-color: #B4141E; }
+  .rc-ico[data-act="hub"]:hover { background: #951019; filter: none; }
+  .rc-ico--solid   { background: #B4141E; color: #ffffff; border-color: #B4141E; }
+  .rc-ico--solid:hover { background: #951019; filter: none; }
   .rc-ico--sky     { background: #f0f9ff; color: #0284c7; border-color: #e0f2fe; }
   .rc-ico--amber   { background: #fffbeb; color: #d97706; border-color: #fef3c7; }
   .rc-ico--rose    { background: #fff1f2; color: #e11d48; border-color: #ffe4e6; }
-  .rc-ico--slate   { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+  .rc-ico--slate   { background: #FAF8F6; color: #5A524D; border-color: #E7E2DE; }
   .rc-ico--red     { background: #fff; color: #dc2626; border-color: #fee2e2; }
 
   .rc-callbtn {
     display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .85rem; border-radius: .6rem;
-    background: #4f46e5; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; transition: background-color .15s;
+    background: #B4141E; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; transition: background-color .15s;
   }
-  .rc-callbtn:hover { background: #4338ca; }
+  .rc-callbtn:hover { background: #951019; }
 
   /* ---------- candidate journey (popup) ---------- */
   .hub-stage {
     display: inline-flex; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .5rem .8rem;
-    border-radius: .8rem; border: 1.5px solid #c7d2fe; background: #eef2ff; color: #3730a3;
+    border-radius: .8rem; border: 1.5px solid #F6C9CC; background: #FDF3F3; color: #7A1017;
     font-size: .8rem; font-weight: 800; text-align: left; transition: background-color .15s, border-color .15s, color .15s;
   }
-  .hub-stage:hover { border-color: #818cf8; }
+  .hub-stage:hover { border-color: #E0646C; }
   .hub-stage-step { font-size: 10px; font-weight: 700; opacity: .7; }
-  .hub-stage-tag { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; padding: .05rem .45rem; border-radius: 999px; background: #4f46e5; color: #fff; }
-  .hub-stage[aria-pressed="false"] { background: #fff; border-style: dashed; border-color: #cbd5e1; color: #94a3b8; }
+  .hub-stage-tag { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; padding: .05rem .45rem; border-radius: 999px; background: #B4141E; color: #fff; }
+  .hub-stage[aria-pressed="false"] { background: #fff; border-style: dashed; border-color: #D3CCC6; color: #A59C95; }
   .hub-stage[aria-pressed="false"] .hub-stage-name { text-decoration: line-through; }
-  .hub-stage[aria-pressed="false"] .hub-stage-tag { background: #f1f5f9; color: #64748b; }
-  .hub-stage--fixed { background: #0f172a; border-color: #0f172a; color: #fff; cursor: default; }
-  .hub-stage--fixed:hover { border-color: #0f172a; }
-  .hub-stage:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+  .hub-stage[aria-pressed="false"] .hub-stage-tag { background: #F3F0ED; color: #766D67; }
+  .hub-stage--fixed { background: #1A1715; border-color: #1A1715; color: #fff; cursor: default; }
+  .hub-stage--fixed:hover { border-color: #1A1715; }
+  .hub-stage:focus-visible { outline: 2px solid #CC2F3A; outline-offset: 2px; }
 
   @media (prefers-reduced-motion: reduce) { .rc-outcome, #cl-bar, .rc-ico { transition: none !important; } }
 </style>
@@ -9006,7 +9009,7 @@ const JourneyView = {
         : `<button type="button" data-jvd="upload" data-type="${esc(x.type)}" class="${sbtn} bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Upload file</button>`;
       return `<div class="rounded-xl border p-3 flex flex-col gap-2 ${x.status === 'Pending Review' ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-200 bg-white'}">
           <div class="flex items-start gap-2">
-            <span style="width:2.25rem;height:2.25rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:.6rem;background:#f1f5f9" aria-hidden="true">${has ? (isImg ? '🖼️' : '📄') : '⬜'}</span>
+            <span style="width:2.25rem;height:2.25rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:.6rem;background:#F3F0ED" aria-hidden="true">${has ? (isImg ? '🖼️' : '📄') : '⬜'}</span>
             <div class="min-w-0 flex-1">
               <p class="text-sm font-bold text-slate-800 break-words">${esc(x.type)}</p>
               <p class="text-[11px] font-black ${x.required && !x.extra ? 'text-rose-600' : 'text-slate-400'}">${x.extra ? 'Not in request' : x.required ? 'Required' : 'Optional'}</p>
@@ -9135,11 +9138,11 @@ const JourneyView = {
     this.el.innerHTML = `
       <div class="space-y-4 fade-in">
         <div class="jv-head">
-          <div class="rounded-2xl text-white shadow-lg" style="background:#d4500a;padding:1.25rem 1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.6rem;min-width:0">
+          <div class="rounded-2xl text-white shadow-lg" style="background:#B4141E;padding:1.25rem 1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.6rem;min-width:0">
             <div style="width:3.5rem;height:3.5rem;border-radius:1rem;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900">${esc(String(b.name || '?').charAt(0).toUpperCase())}</div>
             <div class="min-w-0" style="max-width:100%">
               <p class="text-lg font-black leading-tight break-words">${esc(b.name)}</p>
-              <p class="text-xs font-mono mt-1" style="color:#ffedd5">${esc(b.id || 'No candidate ID yet')}</p>
+              <p class="text-xs font-mono mt-1" style="color:#FBE4E5">${esc(b.id || 'No candidate ID yet')}</p>
             </div>
           </div>
           <div class="rc-card p-4">
@@ -9932,10 +9935,10 @@ PAGES.candidate_journey = async function (el, alive) {
       <button type="button" data-close="lt-modal" class="text-orange-100 hover:text-white p-2 rounded-full hover:bg-white/15" aria-label="Close">✕</button>
     </div>
     <div id="lt-form" class="p-6 overflow-y-auto"></div>
-    <div id="lt-prev" class="hidden overflow-y-auto" style="background:#e5e7eb;padding:12px;flex:1 1 auto;min-height:0">
+    <div id="lt-prev" class="hidden overflow-y-auto" style="background:#E7E2DE;padding:12px;flex:1 1 auto;min-height:0">
       <div id="lt-pages" style="min-height:40vh"></div>
     </div>
-    <div class="px-6 py-4 border-t flex flex-wrap justify-end gap-3 flex-shrink-0" style="background:#fffaf3;border-color:var(--line)">
+    <div class="px-6 py-4 border-t flex flex-wrap justify-end gap-3 flex-shrink-0" style="background:#FAF8F6;border-color:var(--line)">
       <button type="button" id="lt-back" class="hidden mr-auto px-4 py-2 rounded-xl text-sm font-bold border border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100">✏️ Edit details</button>
       <button type="button" data-close="lt-modal" class="text-sm font-bold text-slate-500 px-4">Cancel</button>
       <button type="button" id="lt-preview" class="px-4 py-2 rounded-xl text-sm font-bold border border-slate-300 bg-white hover:bg-slate-50">Preview</button>
@@ -9978,10 +9981,10 @@ PAGES.candidate_journey = async function (el, alive) {
       </button>
     </div>
     <div class="flex flex-1 overflow-hidden flex-col md:flex-row">
-      <nav id="ob-stages" class="md:w-72 border-b md:border-b-0 md:border-r p-3 flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto flex-shrink-0" style="background:#fffaf3;border-color:var(--line)" aria-label="Onboarding stages"></nav>
+      <nav id="ob-stages" class="md:w-72 border-b md:border-b-0 md:border-r p-3 flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto flex-shrink-0" style="background:#FAF8F6;border-color:var(--line)" aria-label="Onboarding stages"></nav>
       <div class="flex-1 flex flex-col min-w-0">
         <div id="ob-content" class="flex-1 p-5 sm:p-8 overflow-y-auto"></div>
-        <div class="px-5 sm:px-8 py-3 border-t flex items-center gap-3 flex-shrink-0" style="background:#fffaf3;border-color:var(--line)">
+        <div class="px-5 sm:px-8 py-3 border-t flex items-center gap-3 flex-shrink-0" style="background:#FAF8F6;border-color:var(--line)">
           <p id="ob-save-state" class="text-xs font-semibold text-slate-500 mr-auto" aria-live="polite">Every change is saved straight away.</p>
           <button type="button" data-close="ob-modal" class="fms-btn" style="padding:.6rem 2rem">Done</button>
         </div>
@@ -9991,19 +9994,19 @@ PAGES.candidate_journey = async function (el, alive) {
 </div>
 
 <style>
-  .ob-switch { width: 2.9rem; height: 1.6rem; border-radius: 999px; position: relative; background: #e2e8f0; transition: background-color .15s; flex-shrink: 0; }
+  .ob-switch { width: 2.9rem; height: 1.6rem; border-radius: 999px; position: relative; background: #E7E2DE; transition: background-color .15s; flex-shrink: 0; }
   .ob-switch::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.2rem; height: 1.2rem; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
   .ob-switch[aria-checked="true"] { background: #10b981; }
   .ob-switch[aria-checked="true"]::after { transform: translateX(1.3rem); }
   .ob-switch:disabled { opacity: .5; }
   .ob-stage { text-align: left; border-radius: 1rem; padding: .75rem .9rem; border: 2px solid transparent; background: #fff; min-width: 11rem; }
-  .ob-stage:hover { border-color: #fed7aa; }
-  .ob-stage[aria-current="true"] { background: #d4500a; border-color: #d4500a; color: #fff; }
-  .ob-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #fffaf3; border: 1px solid #f3ece3; }
-  .ob-row:hover { background: #fff; border-color: #fdba74; }
+  .ob-stage:hover { border-color: #F6C9CC; }
+  .ob-stage[aria-current="true"] { background: #B4141E; border-color: #B4141E; color: #fff; }
+  .ob-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.1rem; border-radius: 1rem; background: #FAF8F6; border: 1px solid #F3F0ED; }
+  .ob-row:hover { background: #fff; border-color: #EE9DA2; }
   .ob-row.is-done { background: #f0fdf4; border-color: #bbf7d0; }
-  .ob-input { border: 1px solid #e0d3c4; border-radius: .7rem; padding: .5rem .75rem; font-size: .85rem; background: #fff; min-width: 12rem; }
-  .ob-input:focus { outline: none; border-color: #d4500a; box-shadow: 0 0 0 3px rgba(212,80,10,.15); }
+  .ob-input { border: 1px solid #D3CCC6; border-radius: .7rem; padding: .5rem .75rem; font-size: .85rem; background: #fff; min-width: 12rem; }
+  .ob-input:focus { outline: none; border-color: #B4141E; box-shadow: 0 0 0 3px rgba(180, 20, 30,.15); }
   /* Company items: status colours on the select itself */
   .ob-input.ob-issued { background: #f0fdf4; border-color: #86efac; color: #166534; font-weight: 700; }
   .ob-input.ob-pending { background: #fffbeb; border-color: #fcd34d; color: #92400e; font-weight: 700; }
@@ -11544,7 +11547,7 @@ const LetterTools = {
           <textarea id="ex-reason" rows="3" maxlength="500" class="fms-select w-full resize-y"></textarea></div>
       </div>
     </div>
-    <div class="px-6 py-4 border-t flex justify-end gap-3 flex-shrink-0" style="background:#fffaf3;border-color:var(--line)">
+    <div class="px-6 py-4 border-t flex justify-end gap-3 flex-shrink-0" style="background:#FAF8F6;border-color:var(--line)">
       <button type="button" data-close="ex-modal" class="text-sm font-bold text-slate-500 px-4">Cancel</button>
       <button type="button" id="ex-save" class="fms-btn" style="padding:.6rem 1.6rem">Save</button>
     </div>
@@ -11563,7 +11566,7 @@ const LetterTools = {
       <button type="button" data-close="nc-modal" class="text-orange-100 hover:text-white p-2 rounded-full hover:bg-white/15" aria-label="Close">✕</button>
     </div>
     <div id="nc-content" class="p-6 overflow-y-auto flex-1"></div>
-    <div class="px-6 py-4 border-t flex items-center gap-3 flex-shrink-0" style="background:#fffaf3;border-color:var(--line)">
+    <div class="px-6 py-4 border-t flex items-center gap-3 flex-shrink-0" style="background:#FAF8F6;border-color:var(--line)">
       <p id="nc-state" class="text-xs font-semibold text-slate-500 mr-auto" aria-live="polite">Every change is saved straight away.</p>
       <button type="button" id="nc-complete" class="fms-btn" style="padding:.6rem 1.4rem">Complete exit</button>
       <button type="button" data-close="nc-modal" class="text-sm font-bold text-slate-600 px-4">Close</button>
@@ -12115,12 +12118,12 @@ PAGES.health = async function (el, alive) {
      ============================================================================ -->
 
 <style>
-  #pf-root { --navy:#1e2a4a; font-family:inherit; color:#1e293b; max-width:1500px; margin:0 auto; }
+  #pf-root { --navy:#7A1017; font-family:inherit; color:#2B2724; max-width:1500px; margin:0 auto; }
   #pf-root .pf-top { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-  #pf-root .pf-top h1 { font-size:24px; font-weight:800; margin:0; color:#0f172a; }
-  #pf-root .pf-top .pf-sub { font-size:12px; color:#64748b; }
-  #pf-root .pf-print { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:7px 14px; font-size:13px; font-weight:700; color:#334155; cursor:pointer; }
-  #pf-root .pf-print:hover { background:#f1f5f9; }
+  #pf-root .pf-top h1 { font-size:24px; font-weight:800; margin:0; color:#1A1715; }
+  #pf-root .pf-top .pf-sub { font-size:12px; color:#766D67; }
+  #pf-root .pf-print { border:1px solid #D3CCC6; background:#fff; border-radius:8px; padding:7px 14px; font-size:13px; font-weight:700; color:#433D39; cursor:pointer; }
+  #pf-root .pf-print:hover { background:#F3F0ED; }
   #pf-root .pf-bar { background:var(--navy); color:#fff; border-radius:10px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
   #pf-root .pf-bar b { font-size:17px; }
   #pf-root .pf-bar span { font-size:11px; letter-spacing:1px; opacity:.85; text-transform:uppercase; }
@@ -12128,33 +12131,33 @@ PAGES.health = async function (el, alive) {
   #pf-root .pf-chip { border-radius:8px; color:#fff; padding:8px 14px; min-width:150px; }
   #pf-root .pf-chip b { display:block; font-size:14px; }
   #pf-root .pf-chip small { font-size:11px; opacity:.9; }
-  #pf-root .pf-lane { display:flex; gap:10px; border:1px solid #e2e8f0; border-radius:12px; padding:10px; margin-bottom:12px; background:#fff; }
+  #pf-root .pf-lane { display:flex; gap:10px; border:1px solid #E7E2DE; border-radius:12px; padding:10px; margin-bottom:12px; background:#fff; }
   #pf-root .pf-head { flex:0 0 108px; border-radius:10px; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:10px 6px; }
   #pf-root .pf-head b { font-size:14px; text-transform:uppercase; letter-spacing:.5px; }
   #pf-root .pf-head small { font-size:11px; opacity:.9; margin-top:2px; }
   #pf-root .pf-body { flex:1; min-width:0; overflow-x:auto; }
   #pf-root .pf-row { display:flex; align-items:stretch; gap:0; min-width:min-content; }
-  #pf-root .pf-arrow { flex:0 0 18px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:14px; }
+  #pf-root .pf-arrow { flex:0 0 18px; display:flex; align-items:center; justify-content:center; color:#A59C95; font-size:14px; }
   #pf-root .pf-step { flex:1 1 0; min-width:138px; max-width:230px; display:flex; flex-direction:column; align-items:center; }
-  #pf-root .pf-card { width:100%; flex:1; border:1px solid #e2e8f0; border-top:4px solid var(--c); border-radius:10px; padding:10px 8px; text-align:center; background:#fff; display:flex; flex-direction:column; }
+  #pf-root .pf-card { width:100%; flex:1; border:1px solid #E7E2DE; border-top:4px solid var(--c); border-radius:10px; padding:10px 8px; text-align:center; background:#fff; display:flex; flex-direction:column; }
   #pf-root .pf-card.off { opacity:.45; border-top-style:dashed; }
   #pf-root .pf-no { width:26px; height:26px; border-radius:50%; background:var(--c); color:#fff; font-weight:800; font-size:13px; display:inline-flex; align-items:center; justify-content:center; margin:0 auto 6px; }
   #pf-root .pf-title { font-weight:800; font-size:13px; line-height:1.25; min-height:33px; margin-bottom:8px; }
-  #pf-root .pf-k { font-size:9px; letter-spacing:1px; color:#94a3b8; font-weight:800; text-transform:uppercase; margin-top:5px; }
-  #pf-root .pf-doer { background:#f1f5f9; border-radius:6px; padding:5px 4px; }
+  #pf-root .pf-k { font-size:9px; letter-spacing:1px; color:#A59C95; font-weight:800; text-transform:uppercase; margin-top:5px; }
+  #pf-root .pf-doer { background:#F3F0ED; border-radius:6px; padding:5px 4px; }
   #pf-root .pf-doer .pf-v { font-weight:800; }
-  #pf-root .pf-v { font-size:12px; color:#334155; line-height:1.3; }
+  #pf-root .pf-v { font-size:12px; color:#433D39; line-height:1.3; }
   #pf-root .pf-when { font-weight:800; color:var(--c); }
-  #pf-root .pf-offtag { font-size:10px; font-weight:800; color:#64748b; margin-top:6px; }
+  #pf-root .pf-offtag { font-size:10px; font-weight:800; color:#766D67; margin-top:6px; }
   #pf-root .pf-stopline { height:12px; width:1px; background:#dc2626; margin-top:2px; }
   #pf-root .pf-stop { background:#dc2626; color:#fff; font-size:9px; font-weight:800; border-radius:4px; padding:2px 6px; text-transform:uppercase; white-space:nowrap; }
   #pf-root .pf-done { flex:0 0 104px; border:1px solid #bbf7d0; background:#f0fdf4; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#15803d; font-weight:800; font-size:13px; align-self:stretch; margin-bottom:30px; }
   #pf-root .pf-done i { font-style:normal; font-size:22px; }
-  #pf-root .pf-note { font-size:12px; color:#475569; margin-top:8px; background:#fff7ed; border:1px dashed #fdba74; border-radius:8px; padding:6px 10px; }
-  #pf-root .pf-foot { display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; border-top:1px solid #e2e8f0; padding-top:8px; margin-top:6px; }
-  #pf-root .blue { --c:#2563eb; } #pf-root .orange { --c:#c2410c; } #pf-root .green { --c:#15803d; } #pf-root .red { --c:#be123c; }
+  #pf-root .pf-note { font-size:12px; color:#5A524D; margin-top:8px; background:#FDF3F3; border:1px dashed #EE9DA2; border-radius:8px; padding:6px 10px; }
+  #pf-root .pf-foot { display:flex; justify-content:space-between; font-size:11px; color:#A59C95; border-top:1px solid #E7E2DE; padding-top:8px; margin-top:6px; }
+  #pf-root .blue { --c:#2563eb; } #pf-root .orange { --c:#8A5300; } #pf-root .green { --c:#15803d; } #pf-root .red { --c:#be123c; }
   #pf-root .pf-head.blue, #pf-root .pf-chip.blue { background:#2563eb; }
-  #pf-root .pf-head.orange, #pf-root .pf-chip.orange { background:#c2410c; }
+  #pf-root .pf-head.orange, #pf-root .pf-chip.orange { background:#8A5300; }
   #pf-root .pf-head.green, #pf-root .pf-chip.green { background:#15803d; }
   #pf-root .pf-head.red, #pf-root .pf-chip.red { background:#be123c; }
   @media (max-width: 760px) {
