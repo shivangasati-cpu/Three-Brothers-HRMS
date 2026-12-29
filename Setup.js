@@ -5,7 +5,7 @@
  *    System           TAB: SYSTEM (settings, health) + database setup + triggers
  *    Tracker          CANDIDATE TRACKER sync and import
  *    Permissions      authorizeHRMS(): permission check
- *    Branding         Logo and company name
+ *    GoLive           Company name, clear the dummy data, remove the old USERS sheet
  *    Testdata         Test data tools
  */
 
@@ -16,7 +16,7 @@
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Setup.gs [System]   (TAB: SYSTEM + DATABASE SETUP)
+ *  Three Brothers HRMS v2  —  Setup.gs [System]   (TAB: SYSTEM + DATABASE SETUP)
  * ============================================================================
  *  Server side of the System tab (Settings, Database Health) and the database
  *  setup tools. Browser side: Index.html [Page_System]
@@ -28,7 +28,7 @@
  *                             trims gaps/excess rows, and configures settings. (Non-destructive)
  *   3. beautifyAllSheets()    Fast UI Formatter: Re-aligns column widths, trims excess space,
  *                             sets font, and applies executive styling across all HRMS sheets.
- *   4. migratePasswordsNow()  Converts plain-text passwords in USERS to secure hashes.
+ *   4. clearDummyData(), removeUsersSheet(), setBranding()   see SECTION: GoLive
  *   5. installTriggers()      Installs the daily maintenance cleanup trigger.
  *
  *  Routes: settings.list, settings.save, system.health, system.refresh
@@ -108,12 +108,6 @@ const CANDIDATE_LAYOUT = [
 ];
 
 const SCHEMA = [
-  {
-    key: 'USERS', mustHave: ['Email'],
-    columns: ['Email', 'Name', 'Role', 'Status', 'Password', 'PasswordHash', 'SessionVersion',
-              'REQ_RES_BY', 'Report', 'Daily_Call_Target', 'LastLogin', 'CreatedAt'],
-    seed: 'admin'
-  },
   {
     key: 'FMS', mustHave: ['Request_No'],
     columns: ['Timestamp', 'Request_No', 'Requested_By', 'Responsible_Person', 'Department', 'Designation',
@@ -239,24 +233,6 @@ function installTriggers() {
 
 function cleanupExpiredTokens() {
   Logger.log(Tokens.cleanup() + ' expired link token(s) removed.');
-}
-
-function migratePasswordsNow() {
-  requireOwner_();
-  withLock_(() => {
-    const t = Db.table('USERS');
-    if (!t.has('PasswordHash')) throw new Error('Run setupDatabase() first (PasswordHash is required).');
-    let n = 0;
-    t.rows.forEach((r, i) => {
-      const plain = t.str(r, 'Password');
-      if (!t.str(r, 'Email') || !plain) return;
-      t.update(t.rowNumber(i), { PasswordHash: Auth.makeHash(plain), Password: '' });
-      n++;
-    });
-    Users.reset();
-    Audit.log(null, 'migratePasswords', 'USERS', n + ' users');
-    Logger.log(`Hashed passwords for ${n} user(s).`);
-  }, 30000);
 }
 
 function requireOwner_() {
@@ -390,16 +366,6 @@ const Setup_ = {
       sh.getRange(hr + 1, 1, q.length, 3).setValues(q);
       rep.notes.push('Added 5 default questions to Calling_Questions.');
     }
-    if (s.seed === 'admin') {
-      const email = Session.getEffectiveUser().getEmail();
-      const temp = 'Hrms@' + Math.floor(100000 + Math.random() * 900000);
-      const t = new Table('USERS', SHEETS.USERS);
-      t.update(hr + 1, {
-        Email: email, Name: 'Admin', Role: 'Admin', Status: 'Active', Password: temp,
-        SessionVersion: 1, REQ_RES_BY: 'REQ,RES', CreatedAt: new Date()
-      });
-      rep.notes.push(`USERS sheet created. Initial Admin: ${email} | Temp password: ${temp}`);
-    }
   },
 
   ensureSettings_(ss, dry, rep) {
@@ -460,9 +426,9 @@ const Setup_ = {
     try {
       Users.reset();
       const admins = Users.all().filter(u => u.role === 'Admin' && u.status === 'Active');
-      if (!admins.length) rep.warnings.push('USERS sheet has no active Admin.');
+      if (!admins.length) rep.warnings.push('Nobody has the HRMS role Admin in the Central Dashboard.');
     } catch (e) {
-      rep.warnings.push('Could not read USERS sheet: ' + e.message);
+      rep.warnings.push('Could not read the users from the Central Dashboard: ' + e.message);
     }
   }
 };
@@ -2043,7 +2009,7 @@ function removeRebuiltLog() {
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Setup.gs [Permissions]
+ *  Three Brothers HRMS v2  —  Setup.gs [Permissions]
  * ============================================================================
  *  Run authorizeHRMS() from the Apps Script editor (select it, press ▶ Run) whenever:
  *    • emails, Drive uploads, JD templates or calendar invites fail with a "permission" error
@@ -2129,39 +2095,122 @@ function authorizeHRMS() {
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-// SECTION: Branding  -  Logo and company name
+// SECTION: GoLive  -  Company name, clear the dummy data, remove the old USERS sheet
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
- * ============================================================================
- *  Setup.gs [Branding]  -  Duragrace logo + name
- * ============================================================================
- *  1. logoSrc_()    gives the app header and login page the logo that is stored inside
- *                   the project file Assets.html [Logo] (no Google Drive link, nothing to share).
- *  2. setBranding() run it ONCE from the editor to write the company name into the SETTINGS sheet.
- *                   Delete this function afterwards.
+ * Run each one once from the Apps Script editor (select the function, press Run), in this order:
+ *   1. checkHubSetup()      (Code.gs) the connection to the Central Dashboard works
+ *   2. setBranding()        company name Three Brothers in the SETTINGS sheet
+ *   3. clearDummyData()     empties the data sheets, after making a backup copy of the spreadsheet
+ *   4. removeUsersSheet()   deletes the old USERS sheet
+ * The logos are in Assets.html [Logo] (for coloured bars) and [LogoDark] (for white backgrounds).
  */
 
-/** The embedded logo as a data URI. Falls back to the COMPANY_LOGO_URL setting if the file is missing. */
-function logoSrc_() {
-  try {
-    const s = include('Logo').trim();
-    if (s.indexOf('data:image/') === 0) return s;
-  } catch (e) { /* file not added: use the setting */ }
-  return Settings.str('COMPANY_LOGO_URL');
+/** The SETTINGS sheet wins over the defaults in the code, so the old company name is replaced there too. */
+function setBranding() {
+  requireOwner_();
+  Settings.save('COMPANY_NAME', 'Three Brothers', 'setup');
+  Settings.save('COMPANY_LEGAL_NAME', 'Three Brothers', 'setup');
+  Settings.save('COMPANY_LOGO_URL', '', 'setup');
+  Settings.save('LETTER_REF_PREFIX', 'HRD/3BF/', 'setup');
+  Cache_.bump('dash');
+  Logger.log('Company name is now: ' + Settings.str('COMPANY_NAME') + '. Check the address, legal name, court and signatory of the letters in HRMS > More > Settings.');
+}
+
+/** Sheets with records. NOT cleared: SETTINGS, Dropdowns, Holidays, Calling_Questions (they are set-up, not data). */
+const CLEAR_SHEETS = ['FMS', 'CANDIDATES', 'MJA', 'LEADS', 'CALLS', 'DOCS', 'EMPLOYEES', 'EXIT', 'AUDIT'];
+
+/**
+ * Empties every record in the HRMS: requisitions, applicants, candidates, calls, documents, employees, exits
+ * and the audit log. Headers, formulas, dropdowns and formatting stay. A backup copy of the whole spreadsheet
+ * is saved in Drive first; if that fails, nothing is cleared. Files in Drive and the Candidate Tracker are not touched.
+ */
+function clearDummyData() {
+  requireOwner_();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const name = 'BACKUP before clearing - ' + ss.getName() + ' - ' + fmtDate_(new Date(), 'yyyy-MM-dd HH.mm');
+  withLock_(() => {
+    SpreadsheetApp.flush();
+    const copy = DriveApp.getFileById(ss.getId()).makeCopy(name);
+    Logger.log('Backup saved in Drive: ' + name + '\n' + copy.getUrl());
+
+    Db.reset();
+    CLEAR_SHEETS.forEach(key => {
+      const t = Db.tryTable(key);
+      if (!t) { Logger.log(SHEETS[key].name + ': no such sheet, skipped'); return; }
+      Logger.log(SHEETS[key].name + ': ' + clearRows_(t) + ' row(s) cleared');
+    });
+    // Its columns are the questions of the exit form, so it is made again with the first new form
+    const ex = ss.getSheetByName(EXIT_INTERVIEW_SHEET);
+    if (ex) { ss.deleteSheet(ex); Logger.log(EXIT_INTERVIEW_SHEET + ': deleted (made again with the first exit form)'); }
+
+    // Links and letter numbers that belong to the cleared records
+    const p = PropertiesService.getScriptProperties();
+    p.getKeys().filter(k => /^(TK_|LREF_)/.test(k) || k === TEST_CFG.PROP).forEach(k => p.deleteProperty(k));
+    SpreadsheetApp.flush();
+    testFlushCaches_();
+  }, 120000);
+  Audit.log(null, 'clearDummyData', 'system', 'backup: ' + name);
+  Logger.log('Done. Refresh the HRMS page.');
+}
+
+/** Empties the rows under the header, except cells with a formula. Returns the number of rows that had data. */
+function clearRows_(t) {
+  const sh = t.sheet, first = t.firstDataRow, n = sh.getLastRow() - first + 1, cols = sh.getLastColumn();
+  if (n < 1 || !cols) return 0;
+  const range = sh.getRange(first, 1, n, cols), formulas = range.getFormulas();
+  const filled = range.getValues().filter((r, i) => r.some((v, c) => v !== '' && v != null && !formulas[i][c])).length;
+  let start = 0;   // neighbouring columns without a formula are cleared in one call
+  for (let c = 0; c <= cols; c++) {
+    if (c < cols && !formulas.some(r => r[c])) continue;
+    if (c > start) sh.getRange(first, start + 1, n, c - start).clearContent();
+    if (c < cols) {
+      for (let i = 0; i < n; i++) {
+        const from = i;
+        while (i < n && !formulas[i][c]) i++;
+        if (i > from) sh.getRange(first + from, c + 1, i - from, 1).clearContent();
+      }
+    }
+    start = c + 1;
+  }
+  return filled;
 }
 
 /**
- * Run once: Apps Script editor -> choose "setBranding" in the function list -> Run.
- * The SETTINGS sheet value overrides the code default, so this is what changes HEECPL to DURAGRACE_HRMS.
- * COMPANY_LOGO_URL is cleared so emails do not show a broken image; paste a public https image URL
- * into that setting later if you want the logo in emails as well.
+ * Deletes the old USERS sheet: sign-in and roles now come from the Central Dashboard. Nothing is deleted unless
+ * Central answers and has an active HRMS Admin. The recruiter / requester marks and call targets of people who are
+ * in Central are kept in SETTINGS. Active people who are not in Central yet are listed in the log.
  */
-function setBranding() {
-  Settings.save('COMPANY_NAME', 'DURAGRACE_HRMS', 'setup');
-  Settings.save('COMPANY_LOGO_URL', '', 'setup');
-  Logger.log('Branding saved. Company name is now: ' + Settings.str('COMPANY_NAME'));
+function removeUsersSheet() {
+  requireOwner_();
+  const people = Central.fetch_().filter(u => u.active);
+  if (!people.some(u => u.role.split(',').some(r => r.trim() === 'Admin'))) {
+    throw new Error('Nothing was deleted. First give at least one person the HRMS role Admin in the Central Dashboard (User Management > Access).');
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('USERS');
+  if (!sh) { Logger.log('There is no USERS sheet any more.'); return; }
+
+  const v = sh.getDataRange().getValues(), head = v[0].map(norm_);
+  const cell = (r, h) => { const i = head.indexOf(norm_(h)); return i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim(); };
+  const inCentral = new Set(people.map(u => u.email));
+  const rows = v.slice(1).map(r => ({ email: cell(r, 'Email').toLowerCase(), name: cell(r, 'Name'), role: cell(r, 'Role'),
+    active: cell(r, 'Status') === 'Active', tags: cell(r, 'REQ_RES_BY').toUpperCase(), target: Number(cell(r, 'Daily_Call_Target')) || 0 })).filter(u => u.email && u.active);
+  const known = rows.filter(u => inCentral.has(u.email));
+  const keep = (key, list) => { if (list.length && !Settings.str(key)) Settings.save(key, Array.from(new Set(list)).join(','), 'setup'); };
+  keep('RECRUITERS', known.filter(u => u.tags.includes('RES')).map(u => u.email));
+  keep('REQUESTERS', known.filter(u => u.tags.includes('REQ')).map(u => u.email));
+  keep('CALL_TARGETS', known.filter(u => u.target > 0).map(u => u.email + '=' + u.target));
+
+  ss.deleteSheet(sh);
+  Users.reset();
+  Audit.log(null, 'removeUsersSheet', 'system', '');
+  Logger.log('USERS sheet deleted. HRMS now uses the Central Dashboard for sign-in.');
+  const missing = rows.filter(u => !inCentral.has(u.email));
+  if (missing.length) Logger.log('These people cannot open HRMS until you give them access in Central:\n' + missing.map(u => '  ' + u.name + ' | ' + u.email + ' | was ' + u.role).join('\n'));
 }
+
 function checkExitPeople() {
   const ct = Db.table('CANDIDATES');
   ct.rows.forEach(r => {
@@ -2187,7 +2236,7 @@ function checkExitPeople() {
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Setup.gs [Testdata]   (DEMO DATA: delete this file after the demo / testing)
+ *  Three Brothers HRMS v2  —  Setup.gs [Testdata]   (DEMO DATA: delete this file after the demo / testing)
  * ============================================================================
  *  Fills every tab with realistic demo data, from job requisition to onboarding:
  *    Job Posting     requisitions in every approval state (waiting for HR, waiting for Management,
@@ -2513,10 +2562,10 @@ function testScenarios_(ctx, reqs) {
              Mid_Interview_Link: 'https://meet.google.com/demo-abcd-efg', Mid_Schedule_Remarks: 'Online, scheduled by ' + people.hr2 } });
   cand(R.QE, 'mid_interview', 'Mid Interview: TODAY 4 PM in person',
     { set: { Mid_Schedule_Status: 'Scheduled', Mid_Interview_Date: day(0, 16), Mid_Interview_Panel: people.mgmt1 + ', ' + people.hr1,
-             Mid_Interview_Addresh: 'HEECPL Head Office, Bhopal', Mid_Schedule_Remarks: 'In person, scheduled by ' + people.hr1 } });
+             Mid_Interview_Addresh: 'Three Brothers Head Office, Bhopal', Mid_Schedule_Remarks: 'In person, scheduled by ' + people.hr1 } });
   cand(R.QE, 'mid_interview', 'Mid Interview: held YESTERDAY → Decision due',
     { set: { Mid_Schedule_Status: 'Scheduled', Mid_Interview_Date: day(-1, 15), Mid_Interview_Panel: people.mgmt1,
-             Mid_Interview_Addresh: 'HEECPL Head Office, Bhopal', Mid_Schedule_Remarks: 'In person' } });
+             Mid_Interview_Addresh: 'Three Brothers Head Office, Bhopal', Mid_Schedule_Remarks: 'In person' } });
   cand(R.HRE, 'mid_interview', 'Mid Interview: ON HOLD → record the final outcome',
     { set: { Mid_Schedule_Status: 'Done', Mid_Interview_Date: day(-2, 12), Mid_Interview_Panel: people.mgmt1, Mid_Decision_Status: 'On Hold',
              Mid_Interview_Remarks: 'On Hold (rating 3/5): compare with the other shortlisted candidate' } });
@@ -2528,7 +2577,7 @@ function testScenarios_(ctx, reqs) {
   cand(R.QE, 'final_interview', 'Final Interview: to schedule → on Selected, the agreed CTC is asked');
   cand(R.SE, 'final_interview', 'Final Interview: TODAY 5 PM in person',
     { set: { Final_Schedule_Status: 'Scheduled', Final_Interview_Date: day(0, 17), Panel_Name: people.mgmt1,
-             Final_Interview_Addresh: 'HEECPL Head Office, Bhopal', Final_Schedule_Remarks: 'In person, with the Director' } });
+             Final_Interview_Addresh: 'Three Brothers Head Office, Bhopal', Final_Schedule_Remarks: 'In person, with the Director' } });
   cand(R.HRE, 'final_interview', 'Final Interview: in 3 days, online',
     { set: { Final_Schedule_Status: 'Scheduled', Final_Interview_Date: day(3, 12), Panel_Name: people.mgmt1,
              Final_Interview_Link: 'https://meet.google.com/demo-final-hre', Final_Schedule_Remarks: 'Online' } });
@@ -2637,7 +2686,7 @@ function testCleared_(key, at, hr, people, bypassed) {
                                    Mid_Interview_Link: 'https://meet.google.com/demo-mid-round', Mid_Decision_Status: 'Selected',
                                    Mid_Interview_Remarks: 'Selected (rating 4/5): strong basics', Actual8: at };
     case 'final_interview': return { Final_Schedule_Status: 'Done', Final_Interview_Date: new Date(at.getTime() - 3 * H), Panel_Name: people.mgmt1,
-                                     Final_Interview_Addresh: 'HEECPL Head Office, Bhopal', Final_Interview_Status: 'Selected',
+                                     Final_Interview_Addresh: 'Three Brothers Head Office, Bhopal', Final_Interview_Status: 'Selected',
                                      Final_Interview_Remarks: 'Selected (rating 4/5), agreed CTC 5.5 LPA', Company_Amount: 5.5, Actual9: at };
     case 'negotiation': return { Company_Amount: 5.5, Candidates_Amount: 6, Negotiation_Amount: 5.8, Final_Offered_CTC: 5.8,
                                  Negotiation_Remarks: 'company offer 5.5, candidate asks 6, AGREED at 5.8 LPA', 'Actual8.5': at };

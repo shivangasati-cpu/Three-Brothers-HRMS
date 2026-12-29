@@ -29,7 +29,7 @@
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Code.gs   (CORE)
+ *  Three Brothers HRMS v2  —  Code.gs   (CORE)
  * ============================================================================
  *  Core layer of the system. Every tab builds on top of this file.
  *
@@ -39,7 +39,7 @@
  *                      formula cells are never overwritten
  *    4. Cache          Versioned CacheService helper
  *    5. Settings       Typed values from the SETTINGS sheet
- *    6. Users + Auth   Signed session tokens, hashed passwords, login rate limit
+ *    6. Users + Auth   People from the Central Dashboard, signed session tokens
  *    7. Access         Data visibility rules (incl. Admin "View As")
  *    8. Pipeline       Single source of truth for "which stage is a candidate in"
  *    9. Transition     Standard way to complete a stage
@@ -70,7 +70,6 @@ const APP = { NAME: 'HRMS', VERSION: '2.4.0 (Tab-wise files)' };
  *  presenceCol   Column used to find the last used row when appending.
  */
 const SHEETS = {
-  USERS:      { name: 'USERS',                  headerRow: 1 },
   FMS:        { name: 'FMS',                    headerRow: 'auto', detect: 'Request_No' },
   CANDIDATES: { name: 'Candidate_Data',         headerRow: 7, protectedCols: [1], presenceCol: 2 },
   MJA:        { name: 'Master Job Application', headerRow: 1 },
@@ -510,8 +509,8 @@ const READ_CACHE = {
  */
 const Settings = {
   DEFAULTS: [
-    ['COMPANY_NAME',          'DURAGRACE_HRMS', 'text',   'Company name used in emails and pages', true],
-    ['COMPANY_LOGO_URL',      'https://drive.google.com/thumbnail?id=ABC123xyz&sz=w1000', 'text', 'Company logo (https image URL) shown in the app header, login page and emails', true],
+    ['COMPANY_NAME',          'Three Brothers', 'text',   'Company name used in emails and pages', true],
+    ['COMPANY_LOGO_URL',      '',       'text',   'Company logo for emails (https image URL; empty: the company name is shown). The app has its own logo inside', true],
     ['SESSION_HOURS',         8,        'number', 'Login session duration in hours', false],
     ['SCREEN_MAX_SCORE',      10,       'number', 'Maximum pre-screening score', true],
     ['SCREEN_PASS_SCORE',     0,        'number', 'Minimum pre-screening score needed to shortlist (0 = no minimum)', true],
@@ -531,7 +530,10 @@ const Settings = {
     ['JD_POST_TAT_DAYS',      1,        'number', 'Days after approval by which JD posting is planned', false],
     ['LINK_EXPIRY_DAYS',      7,        'number', 'Validity of approval and document upload links (days)', false],
     ['EXIT_FORM_DAYS',        15,       'number', 'Validity of the exit interview form link sent to a leaving employee (days)', false],
-    ['DAILY_CALL_TARGET',     0,        'number', 'Default daily call target per HR (overridden by USERS.Daily_Call_Target)', false],
+    ['DAILY_CALL_TARGET',     0,        'number', 'Daily call target per HR', false],
+    ['CALL_TARGETS',          '',       'list',   'Own daily call target of a person, as email=number (e.g. asha@company.com=40)', false],
+    ['RECRUITERS',            '',       'list',   'Emails offered as "Responsible person" (empty: every HRMS user except Admin)', false],
+    ['REQUESTERS',            '',       'list',   'Emails offered as "Requested by" (empty: every HRMS user)', false],
     ['SLA_PRESCREEN',         1,        'number', 'SLA in days: Pre-Screening', false],
     ['SLA_CALLING',           2,        'number', 'SLA in days: Active Calling', false],
     ['SLA_IQ',                2,        'number', 'SLA in days: IQ Testing', false],
@@ -545,7 +547,6 @@ const Settings = {
     ['SLA_FINALRD',           1,        'number', 'SLA in days: Final Round', false],
     ['OFF_SATURDAYS',         '1,3',    'list',   'Saturdays of the month that are holidays (1,3 = first and third)', false],
     ['FULL_ACCESS_ROLES',     'Admin',  'list',   'Roles that can see all data and use "View As"', false],
-    ['HUB_DEFAULT_ROLE',      'HR',     'text',   'Role given to a Central Dashboard user (not a hub admin) who opens HRMS for the first time', false],
     ['JD_TEMPLATE_ROLES',     'HR',     'list',   'Roles (besides Admin) that can upload, rename, delete and manage JD templates and placeholders', false],
     ['APPROVAL_READONLY_ROLES', 'Doer', 'list',   'Roles that can only view Job Approval: no approve, reject or hold', true],
     ['JOBS_ALL_ROLES',        '',       'list',   'Roles that see every requisition in the Job Posting tab, not only their own (empty: only Admin sees all)', false],
@@ -559,15 +560,16 @@ const Settings = {
     ['DEPARTMENTS',           'IT,HR,Sales,Marketing,Finance,Operations,MIS,Project,Design,Production,Purchase,Store', 'list', 'Departments offered in job forms and filters', false],
     ['PORTAL_CHANNELS',       'Website:Website,Naukri:Naukri,LinkedIn:LinkedIn,Indeed:Indeed,Shine:Shine', 'list', 'Job posting channels as Column:Label pairs. Allowed columns: Website, Naukri, LinkedIn, Indeed, Shine', false],
     ['ENABLED_STAGES',        'calling,technical,management,final_round,decision', 'list', 'Recruitment stages in use. Stages removed from this list are skipped automatically', false],
-    ['COMPANY_ADDRESS',       '',       'text',   'Company address printed on generated letters', false],
+    ['COMPANY_ADDRESS',       '',       'text',   'Company address printed at the foot of generated letters', false],
     ['COMPANY_HR_EMAIL',      '',       'text',   'HR contact email printed on generated letters', false],
     ['COMPANY_WEBSITE',       '',       'text',   'Company website printed on generated letters', false],
     ['FOLDER_ROOT',           '1jGvS046dJuO9IDd46aTMVf6qydguLDk2', 'text', 'Root Google Drive folder ID (JDs are stored here)', false],
     ['FOLDER_RESUMES',        '',       'text',   'Resumes folder ID (filled by setup)', false],
     ['FOLDER_CANDIDATE_DOCS', '',       'text',   'Candidate documents folder ID (filled by setup)', false],
     ['LETTER_SIGNATORY',      'Harshit Jain', 'text', 'Name printed under the signature of the offer and joining letters', false],
-    ['LETTER_REF_PREFIX',     'HRD/DGI/', 'text', 'DuraGrace offer letter reference prefix', false],
-    ['LETTER_REF_PREFIX_SANICO', 'HRD/SIDPL/', 'text', 'Sanico offer letter reference prefix', false],
+    ['LETTER_REF_PREFIX',     'HRD/3BF/', 'text', 'Three Brothers offer letter reference prefix', false],
+    ['COMPANY_LEGAL_NAME',    'Three Brothers', 'text', 'Full legal name of the company, printed on letters', false],
+    ['LETTER_COURT',          '',       'text',   'City whose courts are named in the joining letter (empty: "the competent" court)', false],
     ['LETTER_REF_START',      '0',      'text',   'Last offer letter number already used this financial year', false],
     ['FOLDER_ASSIGNMENTS',    '',       'text',   'Assignment files folder ID (filled by setup)', false],
     ['FOLDER_JD_TEMPLATES',   '',       'text',   'JD templates folder ID (created automatically on first use)', false],
@@ -658,36 +660,90 @@ const Settings = {
 // ============================================================================
 // 6. USERS + AUTH
 // ============================================================================
+/**
+ * HRMS has no user list and no passwords of its own. The people, their roles and who is still active are
+ * read from the Central Dashboard (its User Management page) over a link signed with SSO_SECRET.
+ */
+const CENTRAL_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbxJuhpWsqaT9b9k2z7oPEVqi2HBb0OfTFlOX4OfwHxsKF0I7pkTmIoTSz4JRb7ds4u0AA/exec';
+
+const Central = {
+  COPY: 'CENTRAL_USERS_',   // Script properties with the last good answer
+  props_() { return PropertiesService.getScriptProperties(); },
+  /** Script property CENTRAL_URL replaces the address above */
+  url() { return String(this.props_().getProperty('CENTRAL_URL') || CENTRAL_URL_DEFAULT).trim(); },
+  systemId() { return String(this.props_().getProperty('SSO_SYSTEM_ID') || SSO_SYSTEM_ID_DEFAULT).trim(); },
+  /** Link for people: Central signs them in and opens HRMS */
+  openLink() { return this.url() + '?open=' + encodeURIComponent(this.systemId()); },
+
+  /** Asks Central now → [{ email, name, role, active }]. Throws when it cannot be read. */
+  fetch_() {
+    const secret = String(this.props_().getProperty('SSO_SECRET') || '').trim();
+    if (!secret) throw new AppError('Setup missing: Script property SSO_SECRET is not set in the HRMS project.', 500);
+    const sid = this.systemId(), ts = Date.now();
+    const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('users|' + sid + '|' + ts, secret));
+    const res = UrlFetchApp.fetch(this.url() + '?api=users&sys=' + encodeURIComponent(sid) + '&ts=' + ts + '&sig=' + encodeURIComponent(sig), { muteHttpExceptions: true });
+    let d = null;
+    try { d = JSON.parse(res.getContentText()); } catch (e) { /* a web page came back: Central is an older version */ }
+    if (!d) throw new AppError('The Central Dashboard did not send the user list. Deploy its latest version.', 503);
+    if (!d.ok) throw new AppError('The Central Dashboard refused the user list. SSO_SECRET must be the same in both projects.', 503);
+    return d.users;
+  },
+
+  /** The user list. If Central cannot be reached for a moment, the last good copy is used. */
+  users() {
+    const p = this.props_();
+    let list;
+    try { list = this.fetch_(); }
+    catch (e) {
+      const copy = this.copy_(p.getProperties());
+      if (!copy) throw e instanceof AppError ? e : new AppError('The Central Dashboard could not be reached. Try again in a minute.', 503);
+      console.warn('Central user list: using the saved copy. ' + e);
+      return copy;
+    }
+    const text = JSON.stringify(list), props = p.getProperties(), old = this.copy_(props);
+    if (JSON.stringify(old) !== text) {
+      Object.keys(props).filter(k => k.indexOf(this.COPY) === 0).forEach(k => p.deleteProperty(k));
+      const out = {};
+      for (let i = 0; i * 2500 < text.length; i++) out[this.COPY + String(i).padStart(3, '0')] = text.slice(i * 2500, (i + 1) * 2500);
+      p.setProperties(out);
+    }
+    return list;
+  },
+  copy_(props) {
+    const keys = Object.keys(props).filter(k => k.indexOf(this.COPY) === 0).sort();
+    try { return keys.length ? JSON.parse(keys.map(k => props[k]).join('')) : null; } catch (e) { return null; }
+  }
+};
+
 const Users = {
   list_: null,
+  /** One entry per person and role (Central role "HR, MD" = two roles; the header lets the person switch) */
   all() {
     if (this.list_) return this.list_;
-    this.list_ = Cache_.get('users', 'all', 300, () => {
-      const t = Db.table('USERS');
-      return t.rows.map(r => ({
-        email:  t.str(r, 'Email').toLowerCase(),
-        name:   t.str(r, 'Name'),
-        role:   t.str(r, 'Role'),
-        status: t.str(r, 'Status'),
-        sv:     t.str(r, 'SessionVersion') || '1',
-        tags:   t.str(r, 'REQ_RES_BY').toUpperCase(),
-        report: t.str(r, 'Report'),
-        target: t.str(r, 'Daily_Call_Target')
-      })).filter(u => u.email);   // passwords are never included here
-    });
+    const people = Cache_.get('users', 'all', 300, () => Central.users());
+    const emails = key => Settings.list(key).map(e => e.toLowerCase());
+    const res = emails('RECRUITERS'), req = emails('REQUESTERS');
+    const targets = {};
+    emails('CALL_TARGETS').forEach(x => { const m = x.split('='); if (m.length === 2) targets[m[0].trim()] = m[1].trim(); });
+    this.list_ = [];
+    people.forEach(u => u.role.split(',').map(r => r.trim()).filter(Boolean).forEach(role => this.list_.push({
+      email: u.email, name: u.name, role, status: u.active ? 'Active' : 'Inactive',
+      tags: (req.includes(u.email) ? 'REQ' : '') + (res.includes(u.email) ? ' RES' : ''),
+      target: targets[u.email] || ''
+    })));
     return this.list_;
   },
   byEmail(email) {
     const e = String(email || '').trim().toLowerCase();
     return this.all().find(u => u.email === e) || null;
   },
-  /** The row of this email for one role (a person with several roles has one USERS row per role) */
+  /** The entry of this email for one role */
   byEmailRole(email, role) {
     const e = String(email || '').trim().toLowerCase();
     const r = String(role || '').trim().toLowerCase();
     return this.all().find(u => u.email === e && u.role.toLowerCase() === r) || null;
   },
-  /** Active roles of an email, in sheet order → [{ role, name }] */
+  /** Active roles of an email → [{ role, name }] */
   rolesOf(email) {
     const e = String(email || '').trim().toLowerCase();
     const seen = new Set();
@@ -714,8 +770,7 @@ const Users = {
 };
 
 const Auth = {
-  ROUNDS: 300,
-  HUB_VISIT_MS: 15 * 60 * 1000,
+  VISIT_SEC: 15 * 60,
 
   secret_() {
     const p = PropertiesService.getScriptProperties();
@@ -727,16 +782,16 @@ const Auth = {
   dec_(s) { return Utilities.newBlob(Utilities.base64DecodeWebSafe(s, Utilities.Charset.UTF_8)).getDataAsString(); },
   sig_(data) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(data, this.secret_())); },
 
-  /** Shown in the Password column once a password has been stored securely as PasswordHash */
-  PW_MASK: '🔒 Saved securely',
-
   /**
    * Token = base64(payload) + "." + HMAC signature.
-   * The payload names the role the user is signed in as; the role's USERS row is checked on every request.
+   * The payload names the role the user is signed in as; Central's user list is checked on every request.
    */
+  /** Session version of a person: logoutAll raises it, which ends every open session */
+  sv_(email) { return PropertiesService.getScriptProperties().getProperty('SV_' + digest_(email)) || '1'; },
+
   issue(u) {
     const exp = Date.now() + Settings.num('SESSION_HOURS', 8) * 3600 * 1000;
-    const body = this.enc_(JSON.stringify({ e: u.email, r: u.role || '', v: String(u.sv || '1'), x: exp }));
+    const body = this.enc_(JSON.stringify({ e: u.email, r: u.role || '', v: this.sv_(u.email), x: exp }));
     return { token: body + '.' + this.sig_(body), exp };
   },
 
@@ -752,168 +807,41 @@ const Auth = {
     const find = () => (p.r ? Users.byEmailRole(p.e, p.r) : Users.byEmail(p.e));
     let u = find();
     if (!u) { Users.reset(); u = find(); }   // the list may be a few minutes old
-    if (!u || u.status !== 'Active' || String(u.sv) !== String(p.v)) return null;
+    if (!u || u.status !== 'Active' || this.sv_(u.email) !== String(p.v)) return null;
     return { email: u.email, name: u.name, role: u.role };
   },
 
-  hash_(pw, salt) {
-    let h = salt + '|' + pw;
-    for (let i = 0; i < this.ROUNDS; i++) h = hex_(Utilities.computeHmacSha256Signature(h, salt));
-    return h;
-  },
-  makeHash(pw) {
-    const salt = Utilities.getUuid().replace(/-/g, '');
-    return 'v1$' + salt + '$' + this.hash_(pw, salt);
-  },
-  checkHash_(pw, stored) {
-    const p = String(stored).split('$');
-    if (p.length !== 3 || p[0] !== 'v1') return false;
-    return safeEq_(this.hash_(pw, p[1]), p[2]);
-  },
-
   /**
-   * Password rules (one password per email, shared by all of that person's roles):
-   *  - If any of the email's rows has a typed "Password" (new user or an Admin reset), only typed
-   *    passwords are accepted. On success the password is stored as "PasswordHash" on every row of
-   *    that email and the Password cell shows PW_MASK instead of the password.
-   *  - Otherwise "PasswordHash" is used.
-   *  - The user is signed in to the role used last (latest LastLogin); the header lets them switch.
+   * Signs in a person sent by the Central Dashboard, which has already checked the password.
+   * Central's user list decides the role and whether the person may still use HRMS. → HRMS session token
    */
-  login(email, password) {
-    email = String(email || '').trim().toLowerCase();
-    password = String(password || '');
-    if (!email || !password) throw new AppError('Please enter both email and password.');
-
-    const cache = CacheService.getScriptCache();
-    const failKey = 'lf_' + digest_(email);
-    const fails = Number(cache.get(failKey) || 0);
-    if (fails >= 5) throw new AppError('Too many failed attempts. Please try again in 10 minutes.', 429);
-
-    Db.reset('USERS');
-    Users.reset();   // a role added a moment ago must be visible at once
-    const t = Db.table('USERS');
-    const mine = [];
-    t.rows.forEach((r, i) => { if (t.str(r, 'Email').toLowerCase() === email) mine.push(i); });
-    const typed = i => { const v = t.str(t.rows[i], 'Password'); return v && v !== this.PW_MASK ? v : ''; };
-
-    let ok = false;
-    let upgrade = false;
-    if (mine.length) {
-      const plains = mine.map(typed).filter(Boolean);
-      if (plains.length) { ok = plains.some(v => safeEq_(v, password)); upgrade = ok; }
-      else ok = mine.some(i => { const h = t.str(t.rows[i], 'PasswordHash'); return !!h && this.checkHash_(password, h); });
-    }
-    if (!ok) {
-      cache.put(failKey, String(fails + 1), 600);
-      throw new AppError('Invalid email or password.', 400);
-    }
-    const active = mine.filter(i => t.str(t.rows[i], 'Status') === 'Active' && t.str(t.rows[i], 'Role'));
-    if (!active.length) throw new AppError('Your account is inactive. Please contact an administrator.', 403);
-    cache.remove(failKey);
-
-    // Sign in to the role used last
-    const when = i => { const d = toDate_(t.get(t.rows[i], 'LastLogin')); return d ? d.getTime() : 0; };
-    const ri = active.slice().sort((a, b) => when(b) - when(a))[0];
-    const row = t.rows[ri];
-
-    withLock_(() => {
-      if (upgrade && t.has('PasswordHash')) {
-        const hash = this.makeHash(password);
-        mine.forEach(i => t.update(t.rowNumber(i), { PasswordHash: hash, Password: this.PW_MASK }, { ignoreMissing: true }));
-      }
-      t.update(t.rowNumber(ri), { LastLogin: new Date() }, { ignoreMissing: true });
-    });
-
-    const u = {
-      email: email,
-      name: t.str(row, 'Name'),
-      role: t.str(row, 'Role'),
-      sv: t.str(row, 'SessionVersion') || '1'
-    };
-    const tok = this.issue(u);
-    Audit.log(u, 'login', 'USERS', '');
-    return { token: tok.token, exp: tok.exp, user: { email: u.email, name: u.name, role: u.role }, roles: Users.rolesOf(email) };
-  },
-
-  /**
-   * Signs a person in without a password (the Central Dashboard has already checked who it is).
-   * Same role choice as login(): the active role used last. Returns the HRMS session token.
-   */
-  /**
-   * Signs in by email (Central Dashboard). hub = { name, admin } of the hub user: the hub decides who may open
-   * HRMS, so a hub user missing from USERS is added by itself (hub admin → Admin, others → HUB_DEFAULT_ROLE)
-   * and a USERS row marked inactive is made active again. People already in USERS keep their HRMS role.
-   */
-  signInByEmail_(email, via, hub) {
-    email = String(email || '').trim().toLowerCase();
-    const t = Db.table('USERS');   // read straight from the sheet, so a user added a moment ago is found
-    const mine = [];
-    t.rows.forEach((r, i) => { if (t.str(r, 'Email').toLowerCase() === email) mine.push(i); });
-    if (!mine.length && hub) return this.addHubUser_(t, email, hub);
-    if (!mine.length) throw new AppError(`Your email (${email}) is not in the HRMS users list. Ask the HRMS admin to add you.`, 403);
-    let active = mine.filter(i => t.str(t.rows[i], 'Status') === 'Active' && t.str(t.rows[i], 'Role'));
-    if (!active.length && hub) {
-      const withRole = mine.filter(i => t.str(t.rows[i], 'Role'));
-      if (!withRole.length) return this.addHubUser_(t, email, hub);
-      withLock_(() => withRole.forEach(i => t.update(t.rowNumber(i), { Status: 'Active' }, { ignoreMissing: true })));
-      Users.reset();
-      Audit.log({ email, name: t.str(t.rows[withRole[0]], 'Name'), role: t.str(t.rows[withRole[0]], 'Role') }, 'user.activate', 'USERS', 'made active by the Central Dashboard');
-      active = withRole;
-    }
-    if (!active.length) throw new AppError('Your HRMS account is inactive. Please contact the HRMS admin.', 403);
-    const when = i => { const d = toDate_(t.get(t.rows[i], 'LastLogin')); return d ? d.getTime() : 0; };
-    const ri = active.slice().sort((a, b) => when(b) - when(a))[0];
-    const row = t.rows[ri];
-    const u = { email: email, name: t.str(row, 'Name'), role: t.str(row, 'Role'), sv: t.str(row, 'SessionVersion') || '1' };
-    // Opening the app again within a few minutes (page refresh, another tab) is the same visit:
-    // the last-login time and the audit line are written only once per visit, which keeps the page fast
-    if (Date.now() - when(ri) > this.HUB_VISIT_MS) {
-      withLock_(() => t.update(t.rowNumber(ri), { LastLogin: new Date() }, { ignoreMissing: true }));
-      Audit.log(u, 'login', 'USERS', 'via ' + (via || 'hub'));
-    }
+  signInFromCentral_(email, linkRole) {
+    const find = () => Users.all().find(u => u.email === email && u.status === 'Active');
+    let u = find();
+    // The list may be a few minutes old: read it again for a new person or a changed role
+    if (!u || (linkRole && !Users.byEmailRole(email, linkRole.split(',')[0]))) { Users.reset(); u = find(); }
+    if (!u) throw new AppError('You do not have access to HRMS. Ask the Central Dashboard admin to tick HRMS on your Access screen.', 403);
+    // Opening the app again within a few minutes (page refresh, another tab) is the same visit: one audit line
+    const cache = CacheService.getScriptCache(), key = 'visit_' + digest_(email);
+    if (!cache.get(key)) { cache.put(key, '1', this.VISIT_SEC); Audit.log(u, 'login', 'users', 'via Central Dashboard (' + u.role + ')'); }
     return this.issue(u).token;
   },
 
-  /** New USERS row for a Central Dashboard user opening HRMS for the first time → session token */
-  addHubUser_(t, email, hub) {
-    // The Central Dashboard sends the role set on its Access screen (Admin, HR, Doer); older hub links do not
-    const role = hub.role || (hub.admin ? 'Admin' : (Settings.str('HUB_DEFAULT_ROLE', 'HR') || 'HR'));
-    const name = String(hub.name || '').trim() || email.split('@')[0];
-    withLock_(() => t.append({ Name: name, Email: email, Role: role, Status: 'Active', SessionVersion: 1, LastLogin: new Date() },
-      { presenceName: 'Email', ignoreMissing: true }));
-    Users.reset();
-    const u = { email, name, role, sv: '1' };
-    Audit.log(u, 'user.add', 'USERS', 'added by the Central Dashboard (' + role + ')');
-    return this.issue(u).token;
-  },
-
-  /** Switches a signed-in person to another of their roles (another USERS row with the same email) */
+  /** Switches a signed-in person to another of their roles */
   switchRole(user, role) {
     const u = Users.byEmailRole(user.email, role);
     if (!u || u.status !== 'Active') throw new AppError(`You do not have an active "${role}" role.`, 403);
     if (u.role === user.role) return { token: '', user, roles: Users.rolesOf(user.email), same: true };
-    const t = Db.table('USERS');
-    const ri = t.rows.findIndex(r => t.str(r, 'Email').toLowerCase() === u.email && t.str(r, 'Role') === u.role);
-    if (ri >= 0) withLock_(() => t.update(t.rowNumber(ri), { LastLogin: new Date() }, { ignoreMissing: true }));
     const tok = this.issue(u);
     const next = { email: u.email, name: u.name, role: u.role };
-    Audit.log(next, 'switchRole', 'USERS', `${user.role} → ${u.role}`);
+    Audit.log(next, 'switchRole', 'users', `${user.role} → ${u.role}`);
     return { token: tok.token, exp: tok.exp, user: next, roles: Users.rolesOf(u.email) };
   },
 
-  /** Signs the user out of all devices (every role) by incrementing SessionVersion */
+  /** Signs the user out of all devices (every role) */
   logoutAll(user) {
-    const t = Db.table('USERS');
-    if (!t.has('SessionVersion')) throw new AppError('The USERS sheet has no SessionVersion column. Run setupDatabase().', 500);
-    const rows = [];
-    t.rows.forEach((r, i) => { if (t.str(r, 'Email').toLowerCase() === user.email) rows.push(i); });
-    if (!rows.length) throw new AppError('User not found.', 404);
-    withLock_(() => rows.forEach(i => {
-      const next = (Number(t.str(t.rows[i], 'SessionVersion')) || 1) + 1;
-      t.update(t.rowNumber(i), { SessionVersion: next });
-    }));
-    Users.reset();
-    Audit.log(user, 'logoutAll', 'USERS', '');
+    PropertiesService.getScriptProperties().setProperty('SV_' + digest_(user.email), String(Number(this.sv_(user.email)) + 1));
+    Audit.log(user, 'logoutAll', 'users', '');
     return { done: true };
   }
 };
@@ -1284,7 +1212,7 @@ const Tokens = {
  * the logo (or the company name) on the right, then the body. Escape every dynamic value with esc_().
  */
 const Mailer = {
-  brand() { return Settings.str('COMPANY_NAME', 'HEECPL'); },
+  brand() { return Settings.str('COMPANY_NAME', 'Three Brothers'); },
 
   /** The logo for emails and public pages: only a real https image link ('' for empty, http or the sample placeholder) */
   logo() {
@@ -1612,7 +1540,6 @@ function allRoutes_() {
 }
 function routes_core_() {
   return {
-    'auth.login':     { public: true, handler: p => Auth.login(p.email, p.password) },
     'auth.me':        { handler: (p, ctx) => ({ user: ctx.user }) },
     'system.ping':    { handler: () => ({ at: Date.now() }) },
     'auth.logoutAll': { handler: (p, ctx) => Auth.logoutAll(ctx.user) },
@@ -1627,7 +1554,7 @@ function routes_core_() {
         canViewAs: full,
         viewAsUsers: full ? Users.namesByTag('RES') : [],
         settings: Settings.publicView(),
-        company: Settings.str('COMPANY_NAME', 'HEECPL'),
+        company: Settings.str('COMPANY_NAME', 'Three Brothers'),
         enabledStages: Pipeline.enabledKeys(),
         sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl()
       };
@@ -1651,7 +1578,7 @@ function doGet(e) { return hubTheme_(doGetApp_(e), e); }
 
 function doGetApp_(e) {
   const page = (e && e.parameter && e.parameter.page) || '';
-  const company = Settings.str('COMPANY_NAME', 'HEECPL');
+  const company = Settings.str('COMPANY_NAME', 'Three Brothers');
   let t;
   let title = 'Recruitment';
   if (page === 'approve') {
@@ -1678,9 +1605,11 @@ function doGetApp_(e) {
     // Opened from the Central Dashboard: sign in with the hub user's email (see Code.gs [HubAccess])
     const hub = hubSignIn_(e);
     t.hubJson = JSON.stringify(hub).replace(/</g, '\\u003c');
+    t.centralLink = Central.openLink();
   }
   t.company = company;
-  t.logo = Settings.str('COMPANY_LOGO_URL');
+  t.logo = include('Logo').trim();           // white and red, for the coloured bars
+  t.logoDark = include('LogoDark').trim();   // for white backgrounds
   return t.evaluate()
     .setTitle(title)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
@@ -1694,7 +1623,7 @@ function doGetApp_(e) {
 const HTML_SECTIONS = {
   Index: ['Index', 'Page_Dashboard', 'Page_JobPosting', 'Page_Recruitment', 'Page_Onboarding', 'LetterMaker', 'Page_Exit', 'Page_System', 'Page_Flow'],
   Public: ['Public_Approval', 'Public_DocUpload', 'Public_ExitForm'],
-  Assets: ['Styles', 'Logo', 'LetterAssets']
+  Assets: ['Styles', 'Logo', 'LogoDark', 'LetterAssets']
 };
 const HTML_FILE_TEXT_ = {};   // each file is read once per request
 
@@ -2691,49 +2620,17 @@ function hubThemeClient_(initial) {
 /*****************************************************************
  *  CENTRAL DASHBOARD ACCESS  (sign in from the hub, no second password)
  *
- *  The Central Dashboard opens HRMS with  ?hubToken=<signed token>&embed=1
- *  doGet checks the hub signature and looks the hub user's email up in the HRMS USERS sheet.
- *  The hub decides who may open HRMS: a hub user missing from USERS is added by itself
- *  (hub admin → Admin, others → Settings HUB_DEFAULT_ROLE, default HR), an inactive row is made active again.
- *  The page gets a normal HRMS session (the same token the login form gives) for the role the person
- *  used last; roles, View As and role switching work as before.
- *  Opened directly (no hub link), HRMS works as before with its own login form.
+ *  HRMS opens only from the Central Dashboard:  ?ssoEmail=..&ssoToken=<signed token>&embed=1
+ *  doGet checks the signature (ssoCheckToken_) and gives the page a normal HRMS session. Who may open HRMS,
+ *  and with which role, is set in Central (User Management > Access). Opened directly, HRMS only shows a
+ *  button to the Central Dashboard. Links in emails (approval, documents, exit form) work without sign-in.
  *
- *  ONE-TIME SETUP (Project Settings > Script properties of THIS project):
- *    HUB_SECRET    = the hub secret (same value as in the other hub systems)
- *    HUB_SYSTEM_ID = the System ID of HRMS in the hub "Systems" sheet (e.g. SYS-030)
- *  Run checkHubSetup() to check it. In the hub Systems sheet, the URL of HRMS is its /exec link.
- *
- *  3BF CENTRAL DASHBOARD:  ?ssoEmail=..&ssoToken=<signed token>&embed=1   (see ssoCheckToken_)
+ *  SCRIPT PROPERTIES OF THIS PROJECT (Project Settings > Script properties):
  *    SSO_SECRET    = the value of SSO_SECRET in the Central Dashboard Code.gs
  *    SSO_SYSTEM_ID = the SystemID of HRMS in the Central "Systems" sheet (only when it is not SYS03)
- *  People already in USERS keep their HRMS role; a new person gets the role set on Central's Access screen.
+ *    CENTRAL_URL   = the /exec link of Central (only when it is not CENTRAL_URL_DEFAULT)
+ *  Run checkHubSetup() to check them.
  *****************************************************************/
-
-var HUB_SYSTEM_LABEL = 'HRMS';
-
-/** Checks the hub signature + expiry. Returns { p: payload } when valid, otherwise { why: reason }. */
-function hubCheckToken_(token) {
-  var props = PropertiesService.getScriptProperties();
-  var secret = String(props.getProperty('HUB_SECRET') || '').trim();
-  var parts = String(token || '').split('.');
-  if (!secret) return { why: 'Setup missing: Script property HUB_SECRET is not set in the ' + HUB_SYSTEM_LABEL + ' project.' };
-  if (parts.length !== 2) return { why: 'The dashboard link is damaged (bad token format).' };
-  var sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(parts[0], secret));
-  var diff = sig.length === parts[1].length ? 0 : 1;             // constant-time compare
-  for (var i = 0; i < sig.length && i < parts[1].length; i++) diff |= sig.charCodeAt(i) ^ parts[1].charCodeAt(i);
-  if (diff !== 0) return { why: 'HUB_SECRET of ' + HUB_SYSTEM_LABEL + ' does not match the Central Dashboard. Copy it again without spaces.' };
-  var p;
-  try { p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString()); }
-  catch (err) { return { why: 'The dashboard link is damaged (cannot read the token).' }; }
-  if (!p || p.t !== 'launch' || !p.exp) return { why: 'The dashboard link is not a launch link.' };
-  if (Date.now() > p.exp) return { why: 'The dashboard link has expired. Please open ' + HUB_SYSTEM_LABEL + ' again from the dashboard.' };
-  var myId = String(props.getProperty('HUB_SYSTEM_ID') || '').trim();
-  if (myId && String(p.sid) !== myId) {
-    return { why: 'HUB_SYSTEM_ID is "' + myId + '" here, but the dashboard opened system "' + p.sid + '" (' + (p.sys || '') + '). Set HUB_SYSTEM_ID = ' + p.sid + '.' };
-  }
-  return { p: p };                                               // { u, fn, em, sid, sys, r, v, st, exp }
-}
 
 /** SystemID of HRMS in the Central Dashboard "Systems" sheet. Script property SSO_SYSTEM_ID overrides it. */
 const SSO_SYSTEM_ID_DEFAULT = 'SYS03';
@@ -2767,32 +2664,27 @@ function ssoCheckToken_(token) {
  * { embed, token, error }: token = HRMS session token ('' when the user cannot be signed in).
  */
 function hubSignIn_(e) {
-  var p = (e && e.parameter) || {};
-  if (!p.hubToken && !p.ssoToken) return null;
-  var out = { embed: p.embed === '1', token: '', error: '' };
-  var chk = p.ssoToken ? ssoCheckToken_(p.ssoToken) : hubCheckToken_(p.hubToken);
+  const p = (e && e.parameter) || {};
+  if (!p.ssoToken) return null;
+  const out = { embed: p.embed === '1', token: '', error: '' };
+  const chk = ssoCheckToken_(p.ssoToken);
   if (!chk.p) { out.error = chk.why; return out; }
-  var email = String(chk.p.em || '').trim().toLowerCase();
-  if (!email) {
-    out.error = 'Your Central Dashboard account has no email, so HRMS cannot find you. Ask the admin to add your email in the dashboard Users sheet.';
-    return out;
-  }
-  try {
-    out.token = Auth.signInByEmail_(email, 'hub', { name: String(chk.p.fn || chk.p.u || '').trim(), admin: chk.p.r === 'admin', role: chk.p.role || '' });
-  } catch (err) {
-    out.error = (err && err.message) ? err.message : String(err);
-  }
+  const email = String(chk.p.em || '').trim().toLowerCase();
+  if (!email) { out.error = 'Your Central Dashboard account has no email. Ask the admin to add it.'; return out; }
+  try { out.token = Auth.signInFromCentral_(email, chk.p.role); }
+  catch (err) { out.error = (err && err.message) ? err.message : String(err); }
   return out;
 }
 
-/** Run once from the editor after setting the Script properties. */
+/** Run from the editor: is the connection to the Central Dashboard working, and who may use HRMS? */
 function checkHubSetup() {
-  var props = PropertiesService.getScriptProperties();
-  Logger.log('SSO_SECRET (3BF Central Dashboard): ' + (props.getProperty('SSO_SECRET') ? 'set' : 'MISSING'));
-  Logger.log('SSO_SYSTEM_ID: ' + (props.getProperty('SSO_SYSTEM_ID') || SSO_SYSTEM_ID_DEFAULT + ' (default)'));
-  Logger.log('HUB_SECRET: ' + (props.getProperty('HUB_SECRET') ? 'set' : 'MISSING'));
-  Logger.log('HUB_SYSTEM_ID: ' + (props.getProperty('HUB_SYSTEM_ID') || '(not set: any hub system id is accepted)'));
-  Logger.log('Web app link for the hub Systems sheet: ' + (ScriptApp.getService().getUrl() || 'not deployed yet'));
+  requireOwner_();
+  Logger.log('SSO_SECRET: ' + (PropertiesService.getScriptProperties().getProperty('SSO_SECRET') ? 'set' : 'MISSING'));
+  Logger.log('System ID: ' + Central.systemId() + ' | Central: ' + Central.url());
+  const list = Central.fetch_();
+  Logger.log('Connection OK. ' + list.length + ' person(s) set up for HRMS in Central:');
+  list.forEach(u => Logger.log('  ' + (u.active ? 'active    ' : 'no access ') + u.role + ' | ' + u.name + ' | ' + u.email));
+  Users.reset();
 }
 
 
@@ -2869,7 +2761,7 @@ const EmployeeMaster = {
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Code.gs [DashboardServer]   (TAB: DASHBOARD)
+ *  Three Brothers HRMS v2  —  Code.gs [DashboardServer]   (TAB: DASHBOARD)
  * ============================================================================
  *  Routes: dashboard.load, dashboard.details
  * ============================================================================
@@ -3478,7 +3370,7 @@ const Jobs = {
       employees: p.view === 'creation' ? EmployeeMaster.list(ctx.user) : [],
       channels: this.channels(),
       stages: this.stages().map(s => ({ key: s.key, label: s.label, canAct: this.canAct_(ctx.user, s) })),
-      company: Settings.str('COMPANY_NAME', 'DURAGRACE_HRMS')
+      company: Settings.str('COMPANY_NAME', 'Three Brothers')
     };
   },
 
@@ -3741,7 +3633,7 @@ const Jobs = {
     });
   },
 
-  /** Emails of the requester and responsible persons of a requisition (matched by name in USERS) */
+  /** Emails of the requester and responsible persons of a requisition (matched by name) */
   requesterEmails_(job) {
     const names = [job.requestedBy].concat(String(job.responsible || '').split(','))
       .map(n => String(n).trim().toLowerCase()).filter(Boolean);
@@ -3782,7 +3674,7 @@ const Jobs = {
     let message = `${job.id} was sent back to the requester for changes.`;
     if (emails.length) {
       try {
-        const link = ScriptApp.getService().getUrl() + '#job_creation';
+        const link = Central.openLink();
         Mailer.send({
           to: emails[0], cc: emails.slice(1).join(','),
           subject: `Changes requested: ${job.id} – ${job.title}`,
@@ -3798,7 +3690,7 @@ const Jobs = {
         message += ' The email could not be sent.';
       }
     } else {
-      message += ' No email was sent: the requester was not found in USERS.';
+      message += ' No email was sent: the requester is not an HRMS user in the Central Dashboard.';
     }
     return { message };
   },
@@ -3926,7 +3818,7 @@ const Jobs = {
   /** Approver emails of a step: *_APPROVAL_EMAILS setting, otherwise active users with that role */
   /** Message shown when no approver could be found for a step */
   noApprover_(st) {
-    return st.key === 'HR' ? 'No active user with the role "HR Head" was found. Add one in the USERS sheet.'
+    return st.key === 'HR' ? 'No active user with the role "HR Head" was found. Set it on the Access screen of the Central Dashboard.'
       : `No ${st.label} approver email found. Add it in Settings (${st.key}_APPROVAL_EMAILS).`;
   },
 
@@ -4049,9 +3941,9 @@ const Jobs = {
       this.assertPrevApproved_(j.approvals, st);
       return {
         ok: true, req: j.id, stage: st.key, stageLabel: st.label, token: q.token,
-        logo: Settings.str('COMPANY_LOGO_URL'),
+        logo: include('Logo').trim(),
         channels: this.channels(),
-        company: Settings.str('COMPANY_NAME', 'DURAGRACE_HRMS'),
+        company: Settings.str('COMPANY_NAME', 'Three Brothers'),
         job: {
           title: j.title, department: j.department, vacancies: j.vacancies, experience: j.experience,
           location: j.location,ctc: this.budgetText_(j.ctc), plannedPortals: j.plannedPortals.join(', '), requestedBy: j.requestedBy, status: j.status
@@ -4241,7 +4133,7 @@ const DropdownAdmin = {
     if (col.key === 'Requested_By') {
       const known = new Set(Users.all().map(u => u.name.toLowerCase()));
       const unmatched = values.filter(v => !known.has(v.toLowerCase()));
-      if (unmatched.length) message += ` Not found in USERS (no email, and "Only my requests" will not match): ${unmatched.join(', ')}.`;
+      if (unmatched.length) message += ` Not an HRMS user in the Central Dashboard (no email, and "Only my requests" will not match): ${unmatched.join(', ')}.`;
     }
     return { values, message };
   }
@@ -4281,7 +4173,7 @@ function approveAllPendingJobs() {
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Code.gs [Recruitment]   (TAB: RECRUITMENT PROCESS)
+ *  Three Brothers HRMS v2  —  Code.gs [Recruitment]   (TAB: RECRUITMENT PROCESS)
  * ============================================================================
  *  Server side of the Recruitment Process tab. Browser side: Index.html [Page_Recruitment]
  *
@@ -5960,7 +5852,7 @@ const Interview = {
     const position = e.t.str(e.row, 'Designation');
     const oldEvent = e.t.str(e.row, c.event);
     const rescheduled = !!toDate_(e.t.get(e.row, c.date)) && !/^cancelled$/i.test(e.t.str(e.row, c.sched));
-    // Same plain format as the letter, probation and exit emails, from DuraGrace
+    // Same plain format as the letter, probation and exit emails, from Three Brothers
     const co = LETTER_COMPANIES[Letters.CONFIRM_COMPANY];
     const company = co.legal;
 
@@ -7397,7 +7289,7 @@ const Docs = {
       const data = Tokens.verify('docs', ref, q.token);
       return Object.assign({ ok: true, token: q.token }, this.publicState_(ref, data.src));
     } catch (e) {
-      return { ok: false, error: e instanceof AppError ? e.message : 'This link could not be opened.', company: Settings.str('COMPANY_NAME', 'HEECPL') };
+      return { ok: false, error: e instanceof AppError ? e.message : 'This link could not be opened.', company: Settings.str('COMPANY_NAME', 'Three Brothers') };
     }
   },
 
@@ -7409,7 +7301,7 @@ const Docs = {
     const docs = this.index_(ref)[ref] || {};
     return {
       ref,
-      company: Settings.str('COMPANY_NAME', 'HEECPL'),
+      company: Settings.str('COMPANY_NAME', 'Three Brothers'),
       name: e.t.str(row, 'Candidate_Name'),
       items: requested.map(rq => {
         const d = docs[rq.name];
@@ -7635,7 +7527,7 @@ function removeOldRoundColumns_(doDelete) {
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Code.gs [Letters]   (TAB: ONBOARDING › Offer & appointment)
+ *  Three Brothers HRMS v2  —  Code.gs [Letters]   (TAB: ONBOARDING › Offer & appointment)
  * ============================================================================
  *  Offer letter and joining letter for a new hire, and the confirmation letter when the probation is over.
  *  Browser side: Index.html [Page_Onboarding] (LtUI)
@@ -7643,7 +7535,7 @@ function removeOldRoundColumns_(doDelete) {
  *  Ways to get a letter to the candidate:
  *    1. CREATE   the browser makes the PDF on the company letterhead (Index.html [LetterMaker], with the
  *               letterhead pages and fonts of Assets.html [LetterAssets]) from the details checked here → saved in Drive
- *               (HR picks DuraGrace or Sanico; PREVIEW shows the same PDF before it is saved)
+ *               (PREVIEW shows the same PDF before it is saved)
  *    2. UPLOAD   a file HR made outside (PDF, Word, JPG, PNG)
  *    3. DOWNLOAD the saved file from the screen
  *    4. EMAIL    the saved letter to the candidate as an attachment (HR gets a copy if COMPANY_HR_EMAIL is set)
@@ -7657,8 +7549,7 @@ function removeOldRoundColumns_(doDelete) {
  *               (typed once, reused next time; the columns are created by themselves)
  *
  *  Settings (Admin settings screen):
- *    LETTER_REF_PREFIX, LETTER_REF_START        DuraGrace offer letter number, e.g. HRD/DGI/2025-26/61
- *    LETTER_REF_PREFIX_SANICO                   Sanico offer letter number prefix (default HRD/SIDPL/)
+ *    LETTER_REF_PREFIX, LETTER_REF_START        Three Brothers offer letter number, e.g. HRD/DGI/2025-26/61
  *    LETTER_SIGNATORY                           name printed under the signature
  *    FOLDER_OFFER_LETTERS                       Drive folder for the PDFs (kept private, not shared by link)
  *
@@ -7667,31 +7558,24 @@ function removeOldRoundColumns_(doDelete) {
  *    15 days paid leave (yearly) = half a month of Sub total A.   Total = A + B.
  *
  *  Letter format: copied point by point from the two approved samples
- *    offer letter   = DuraGrace sample (Times New Roman), joining letter = Sanico sample (Calibri),
- *    confirmation letter = "Confirmation of Employment" sample (Times New Roman), always on DuraGrace.
+ *    offer letter   = Three Brothers sample (Times New Roman), joining letter = its own sample (Calibri),
+ *    confirmation letter = "Confirmation of Employment" sample (Times New Roman), always on Three Brothers.
  *    Assets.html [LetterAssets] holds the blank letterhead pages taken from those samples, the signature
  *    pictures and the fonts (Tinos and Carlito: the same widths as Times New Roman and Calibri).
  * ============================================================================
  */
 
-/** The two letterheads. HR picks one for each candidate. */
+/** The companies a letter can be made for. */
 const LETTER_COMPANIES = {
-  duragrace: {
-    label: 'DuraGrace India Private Limited',
-    legal: 'DuraGrace India Private Limited',
-    short: 'DuraGrace India Pvt Ltd',
-    family: 'DuraGrace',
-    court: 'New Delhi',
-    office: 'New Delhi',          // "Corporate Office" line in the letter emails
-    refPrefix: 'HRD/DGI/'
-  },
-  sanico: {
-    label: 'Sanico India Distributors Private Limited',
-    legal: 'Sanico India Distributors Private Limited',
-    short: 'Sanico India Distributors Pvt Ltd',
-    family: 'Sanico',
-    court: 'Kolkata',
-    refPrefix: 'HRD/SIDPL/'
+  threebrothers: {
+    // Typed in Settings, so the letters can be corrected without touching the code
+    get label() { return this.legal; },
+    get legal() { return Settings.str('COMPANY_LEGAL_NAME', 'Three Brothers'); },
+    get short() { return this.legal; },
+    family: 'Three Brothers',
+    get court() { return Settings.str('LETTER_COURT', 'the competent'); },
+    get office() { return Settings.str('COMPANY_ADDRESS'); },   // "Corporate Office" line in the letter emails
+    refPrefix: 'HRD/3BF/'
   }
 };
 
@@ -7704,11 +7588,11 @@ const Letters = {
     joining: { label: 'Joining letter', linkCol: 'Joining_Letter_Link', sentCol: 'Appointment Letter Over Mail', tag: 'Joining_Letter' },
     confirmation: { label: 'Confirmation letter', linkCol: 'Confirmation_Letter_Link', sentCol: 'Confirmation_Letter_Sent', tag: 'Confirmation_Letter' }
   },
-  /** The confirmation letter is always a DuraGrace letter */
-  CONFIRM_COMPANY: 'duragrace',
+  /** The confirmation letter is always a Three Brothers letter */
+  CONFIRM_COMPANY: 'threebrothers',
   /** Who signs the confirmation letter until HR types someone else (the last one typed is kept per company) */
   CONFIRM_SIGN: {
-    duragrace: { name: '', title: 'HR Manager' }
+    threebrothers: { name: '', title: 'HR Manager' }
   },
   MAX_FILE_MB: 10,
   MAX_PDF_MB: 5,
@@ -7784,14 +7668,14 @@ const Letters = {
     const y = Number(fmtDate_(now, 'yyyy')), m = Number(fmtDate_(now, 'M'));
     const fy = m >= 4 ? y : y - 1;
     const c = this.company_(company);
-    const base = c.key === 'sanico' ? Settings.str('LETTER_REF_PREFIX_SANICO', c.refPrefix) : Settings.str('LETTER_REF_PREFIX', c.refPrefix);
+    const base = Settings.str('LETTER_REF_PREFIX', c.refPrefix);
     return base + fy + '-' + String((fy + 1) % 100).padStart(2, '0') + '/';
   },
   seqKey_(company) { return 'LREF_' + this.refPrefix_(company).replace(/[^\w]+/g, '_'); },
   seq_(company) {
     const v = PropertiesService.getScriptProperties().getProperty(this.seqKey_(company));
     if (v != null) return Number(v) || 0;
-    return company === 'duragrace' ? Settings.num('LETTER_REF_START', 0) : 0;
+    return company === 'threebrothers' ? Settings.num('LETTER_REF_START', 0) : 0;
   },
   nextRef_(company) { return this.refPrefix_(company) + (this.seq_(company) + 1); },
   bumpRef_(company, refNo) {
@@ -7891,7 +7775,7 @@ const Letters = {
       const day = Number(fmtDate_(d.confirm, 'd'));
       return {
         company: c.key,
-        co: { legal: c.legal, short: c.short, family: c.family, court: c.court },
+        co: { legal: c.legal, short: c.short, family: c.family, court: c.court, office: c.office || '' },
         title: m.TITLE, name: m.NAME, firstName: m.FIRST_NAME, designation: m.DESIGNATION,
         probation: d.probation, probationWords: this.NUMBER_WORDS[d.probation] || String(d.probation),
         confirmDate: day + this.ordinal_(day) + ' ' + fmtDate_(d.confirm, 'MMMM yyyy'),
@@ -7901,7 +7785,7 @@ const Letters = {
     const day = Number(fmtDate_(d.join, 'd'));
     const out = {
       company: c.key,
-      co: { legal: c.legal, short: c.short, family: c.family, court: c.court },
+      co: { legal: c.legal, short: c.short, family: c.family, court: c.court, office: c.office || '' },
       refNo: m.REF_NO, date: m.DATE, dateDot: m.DATE_DOT,
       title: m.TITLE, name: m.NAME, firstName: m.FIRST_NAME,
       address: m.ADDRESS.split('\n'),
@@ -7964,7 +7848,7 @@ const Letters = {
     const it = Onboarding.dto_(e.t, row, Recruit.jobMap_(), Onboarding.locations_());
     const v = it.vals;
     const s = this.saved_(e.t, row);
-    const company = LETTER_COMPANIES[s.company] ? s.company : 'duragrace';
+    const company = LETTER_COMPANIES[s.company] ? s.company : 'threebrothers';
     if (k.key === 'confirmation') {
       const c = s.terms.confirm || {};
       const probation = Number(c.probation || s.terms.probation) || 6;
@@ -8216,7 +8100,7 @@ function routes_letters_() {
 
 /**
  * ============================================================================
- *  HEECPL HRMS v2  —  Code.gs [Onboarding]   (TAB: ONBOARDING)
+ *  Three Brothers HRMS v2  —  Code.gs [Onboarding]   (TAB: ONBOARDING)
  * ============================================================================
  *  Server side of the Onboarding tab. Browser side: Index.html [Page_Onboarding]
  *
@@ -8613,7 +8497,7 @@ const Onboarding = {
       const to = t.str(r, 'Candidate_email');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return 'No email was sent: the email address is missing or invalid.';
       const name = t.str(r, 'Candidate_Name');
-      // Same plain format as the letter emails, from DuraGrace like the confirmation letter
+      // Same plain format as the letter emails, from Three Brothers like the confirmation letter
       const co = LETTER_COMPANIES[Letters.CONFIRM_COMPANY];
       const company = co.legal;
       let notes = t.has(ONBOARDING_NOTES_COL) ? t.str(r, ONBOARDING_NOTES_COL) : '';
@@ -8730,7 +8614,7 @@ function addOnboardingColumns() {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
- * HEECPL HRMS v2 — Code.gs [Exit]   (TAB: EXIT PROCESS)
+ * Three Brothers HRMS v2 — Code.gs [Exit]   (TAB: EXIT PROCESS)
  * Browser side: Index.html [Page_Exit]
  *
  * One row per exit in sheet "Exit_Process" (created automatically).
@@ -8782,13 +8666,13 @@ const EXIT_FORM = [
   { key: 'satisfaction', num: '10', type: 'scale', required: true, q: 'Overall satisfaction and enjoyment in your current position.' },
   { key: 'problems', num: '11', type: 'yesno', required: true, q: 'Did you encounter any problems in your current position?',
     note: { key: 'problemsNote', label: 'If yes, please briefly comment' } },
-  { type: 'heading', title: 'Your experience with DuraGrace' },
-  { key: 'enjoyedMost', num: '12', type: 'text', q: 'What did you enjoy most about your employment with DuraGrace?' },
-  { key: 'enjoyedLeast', num: '13', type: 'text', q: 'What did you enjoy least about your employment with DuraGrace?' },
+  { type: 'heading', title: 'Your experience with Three Brothers' },
+  { key: 'enjoyedMost', num: '12', type: 'text', q: 'What did you enjoy most about your employment with Three Brothers?' },
+  { key: 'enjoyedLeast', num: '13', type: 'text', q: 'What did you enjoy least about your employment with Three Brothers?' },
   { key: 'recommend', num: '14', type: 'yesno', required: true,
-    q: 'Based upon your experiences here, would you recommend DuraGrace as a potential employer for your friends, relatives, etc.?',
+    q: 'Based upon your experiences here, would you recommend Three Brothers as a potential employer for your friends, relatives, etc.?',
     note: { key: 'recommendNote', label: 'If no, please briefly explain' } },
-  { key: 'reapply', num: '15', type: 'yesno', required: true, q: 'Would you reapply to DuraGrace if a future opportunity arose?',
+  { key: 'reapply', num: '15', type: 'yesno', required: true, q: 'Would you reapply to Three Brothers if a future opportunity arose?',
     note: { key: 'reapplyNote', label: 'If no, please briefly explain' } },
   { key: 'comments', num: '', type: 'text', q: 'Please add any additional comments.' }
 ];
@@ -9092,7 +8976,7 @@ const Exit = {
   /** Context for Public.html [Public_ExitForm] (called from doGet, never throws) */
   formContext_(q) {
     const co = LETTER_COMPANIES[Letters.CONFIRM_COMPANY];
-    const base = { company: co.legal, short: co.short, logo: Mailer.logo(), hrEmail: Settings.str('COMPANY_HR_EMAIL') };
+    const base = { company: co.legal, short: co.short, logo: include('Logo').trim(), hrEmail: Settings.str('COMPANY_HR_EMAIL') };
     try {
       const id = String(q.ref || '').trim();
       if (!id || !q.token) throw new AppError('This link is incomplete. Please open the full link from the email.');

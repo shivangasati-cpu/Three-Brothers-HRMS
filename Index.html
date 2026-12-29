@@ -65,8 +65,8 @@
       background: linear-gradient(90deg, #3A080C 0%, #7A1017 60%, #951019 100%); color: #fff;
     }
     .nav-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
-    .nav-brand .logo-box { height: 42px; min-width: 0; padding: 4px 10px; }
-    .nav-brand .logo-box img { width: auto; max-width: 130px; max-height: 34px; }
+    .nav-brand .logo-box { height: 46px; min-width: 0; padding: 0; background: none; box-shadow: none; border: 0; }   /* white logo on the red bar */
+    .nav-brand .logo-box img { width: auto; max-width: 130px; max-height: 46px; }
     .logo-box {
       display: flex; align-items: center; justify-content: center; background: #fff; flex-shrink: 0;
       border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--ink);
@@ -314,8 +314,8 @@
 
       <!-- Left: brand (the name appears only here) -->
       <div class="flex flex-col items-center justify-center text-center px-8 py-10 md:py-16" style="background:linear-gradient(160deg,#7A1017 0%,#4F0B10 100%)">
-        <div class="logo-box" style="height:92px;padding:10px 26px;border-radius:16px">
-          <img src="<?!= logo ?>" alt="<?= company ?> logo" style="height:auto;width:240px;max-width:100%"
+        <div>
+          <img src="<?!= logo ?>" alt="<?= company ?> logo" style="height:auto;width:210px;max-width:100%;margin:0 auto"
             onerror="this.replaceWith(document.createTextNode('<?= company ?>'))">
         </div>
         <p class="text-white text-lg font-semibold mt-6">Recruitment</p>
@@ -324,31 +324,10 @@
 
       <!-- Right: sign in -->
       <div class="p-8 sm:p-10 flex flex-col justify-center">
-        <h2 class="text-2xl font-bold text-slate-800 mb-1">Sign in</h2>
-        <p class="text-sm text-slate-500 mb-6">Management portal login</p>
-        <p id="login-info" class="hidden mb-4 p-3 rounded-lg bg-orange-50 text-orange-800 text-xs font-bold border border-orange-100"></p>
-        <form id="login-form" novalidate>
-          <div class="space-y-4">
-            <div>
-              <label for="login-email" class="block text-xs font-bold text-slate-500 mb-1 ml-1">Email</label>
-              <input type="email" id="login-email" autocomplete="username" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all text-sm font-medium" placeholder="name@company.com">
-            </div>
-            <div>
-              <label for="login-password" class="block text-xs font-bold text-slate-500 mb-1 ml-1">Password</label>
-              <div class="relative">
-                <input type="password" id="login-password" autocomplete="current-password" required class="w-full pl-4 pr-12 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all text-sm font-medium" placeholder="••••••••">
-                <button type="button" id="login-eye" aria-label="Show password" aria-pressed="false" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700 rounded-lg">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                </button>
-              </div>
-              <p id="login-caps" class="hidden mt-1 ml-1 text-[11px] font-bold text-amber-700">Caps Lock is on</p>
-            </div>
-          </div>
-          <p id="login-error" class="hidden mt-4 p-3 rounded-lg bg-red-50 text-red-600 text-xs font-bold border border-red-100"></p>
-          <button type="submit" id="login-btn" class="w-full mt-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all text-sm">
-            Login to dashboard
-          </button>
-        </form>
+        <h2 class="text-2xl font-bold text-slate-800 mb-1">Open from Central Dashboard</h2>
+        <p class="text-sm text-slate-500 mb-6">HRMS uses your Central Dashboard name and password. Sign in there, then choose HRMS.</p>
+        <p id="login-info" class="hidden mb-6 p-3 rounded-lg bg-orange-50 text-orange-800 text-xs font-bold border border-orange-100"></p>
+        <a id="login-central" target="_top" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all text-sm">Go to Central Dashboard</a>
       </div>
     </div>
   </div>
@@ -370,6 +349,8 @@
   const BOOT_KEY = 'hrms_boot_';   // + "email|role": last app.bootstrap answer, shown at once on the next visit
   // Opened from the Central Dashboard: { embed, token, error } from doGet (see Code.gs [HubAccess]), else null
   const HUB = <?!= typeof hubJson !== 'undefined' ? hubJson : 'null' ?>;
+  const CENTRAL_LINK = <?!= JSON.stringify(centralLink) ?>;
+  const LOGO_DARK = '<?!= logoDark ?>';   // for white backgrounds
   // Browser storage can be blocked inside the dashboard frame (third-party storage): never let that stop the app
   const Store = {
     get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
@@ -417,7 +398,7 @@
     }
   });
   const App = {
-    token: (HUB && HUB.token) || (HUB ? '' : Store.get(TOKEN_KEY)),
+    token: (HUB && HUB.token) || '',   // HRMS opens only from the Central Dashboard
     user: null,
     boot: null,
     viewAs: 'All',
@@ -892,65 +873,21 @@
     }
   };
 
+  /** Shown when there is no session: HRMS has no login of its own, the button goes to the Central Dashboard */
   const Login = {
     show(info) {
       hideLoader();
       Hub.post('ready');
-      $('login-error').classList.add('hidden');
       const box = $('login-info');
       box.textContent = info || '';
       box.classList.toggle('hidden', !info);
-      $('login-password').value = '';
+      $('login-central').classList.toggle('hidden', IN_HUB);   // already inside Central
       $('login-overlay').classList.remove('hidden');
-      let saved = '';
-      try { saved = localStorage.getItem('hrms_last_email') || ''; } catch (e) { /* storage blocked */ }
-      if (saved && !$('login-email').value) $('login-email').value = saved;
-      setTimeout(() => ($('login-email').value ? $('login-password') : $('login-email')).focus(), 50);
-    },
-    hide() { $('login-overlay').classList.add('hidden'); },
-    error(msg) {
-      const card = $('login-form').parentElement;
-      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-      const el = $('login-error');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-    },
-    async submit(e) {
-      e.preventDefault();
-      const email = $('login-email').value.trim();
-      const password = $('login-password').value;
-      if (!email || !password) return this.error('Please enter both email and password.');
-      const btn = $('login-btn');
-      btn.disabled = true;
-      btn.textContent = 'Checking...';
-      $('login-error').classList.add('hidden');
-      try {
-        const res = await API.call('auth.login', { email, password });
-        try { localStorage.setItem('hrms_last_email', email); } catch (e) { /* ignore */ }
-        Session.save(res.token);
-        this.hide();
-        await boot();
-      } catch (err) {
-        this.error(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Login to dashboard';
-      }
     }
   };
-  $('login-form').addEventListener('submit', e => Login.submit(e));
-  $('login-eye').addEventListener('click', () => {
-    const p = $('login-password'), show = p.type === 'password';
-    p.type = show ? 'text' : 'password';
-    $('login-eye').setAttribute('aria-pressed', String(show));
-    $('login-eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-  });
-  ['keydown', 'keyup'].forEach(ev => $('login-password').addEventListener(ev, e => {
-    if (e.getModifierState) $('login-caps').classList.toggle('hidden', !e.getModifierState('CapsLock'));
-  }));
-  $('login-password').addEventListener('blur', () => $('login-caps').classList.add('hidden'));
+  $('login-central').href = CENTRAL_LINK;
 
-  /** One person with several roles (several USERS rows with the same email) switches role here */
+  /** One person with several roles switches role here */
   const RoleSwitch = {
     render(roles, current) {
       const sel = $('role-switch');
@@ -1573,7 +1510,7 @@ PAGES.overview = async function (el, alive) {
   const d = await API.call('dashboard.load');
   if (!alive()) return;
   const k = d.kpi;
-  const logo = (App.boot && App.boot.settings && App.boot.settings.COMPANY_LOGO_URL) || '';
+  const logo = LOGO_DARK;
   const asOn = new Date(d.today).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   // ---------------------------------------------------------------- header
@@ -2361,7 +2298,7 @@ const JobUI = {
       <label class="flex items-center gap-2 py-1 hover:bg-orange-50 cursor-pointer px-2 rounded">
         <input type="checkbox" name="jm-resp" value="${esc(n)}" ${chosen.includes(n) ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-indigo-600">
         <span class="text-slate-700 font-medium">${esc(n)}</span>
-      </label>`).join('') : '<p class="text-slate-400 italic text-xs">No active users found in USERS.</p>';
+      </label>`).join('') : '<p class="text-slate-400 italic text-xs">No active HRMS users found in the Central Dashboard.</p>';
 
     this.fillCombo($('jm-title'), d.designations || [], j.title);
     $('jm-job-type').value = j.jobType === 'Existing' ? 'Existing' : 'Fresh';
@@ -2468,7 +2405,7 @@ const JobUI = {
   },
 
   generateHtml(templateKey, v, forScreen) {
-    const company = (this.data && this.data.company) || 'HEECPL';
+    const company = (this.data && this.data.company) || 'Three Brothers';
     const show = x => x ? esc(x) : '<span style="color:#94a3b8">Not specified</span>';
     const req = v.id || 'NEW REQ';
     const skillsList = (v.specification || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -2898,7 +2835,7 @@ const JobUI = {
       dept: j.department || ''
     });
     const prefilledLink = formBaseUrl + (formBaseUrl.includes('?') ? '&' : '?') + params.toString();
-    const company = (this.data && this.data.company) || 'HEECPL';
+    const company = (this.data && this.data.company) || 'Three Brothers';
 
     // WhatsApp Formatted Template
     const waMessage = 
@@ -9908,7 +9845,7 @@ PAGES.candidate_journey = async function (el, alive) {
 <!-- @@SECTION Page_Onboarding -->
 <!--
   ============================================================================
-   HEECPL HRMS v2  —  Index.html [Page_Onboarding]   (TAB: ONBOARDING)
+   Three Brothers HRMS v2  —  Index.html [Page_Onboarding]   (TAB: ONBOARDING)
   ============================================================================
    Browser side of the Onboarding tab. Server side: Code.gs [Onboarding]
    Registers PAGES.onboarding. Uses the shared helpers of Index.html (API, DataTable, toast...)
@@ -10848,47 +10785,27 @@ PAGES.onboarding = async function (el, alive) {
 /*
  * LetterMaker: builds the offer letter, the joining letter and the confirmation letter as a PDF, in the browser.
  * The page layout copies the two approved sample letters point by point:
- *   offer letter   = "ANIL KUMAR SAHU - OFFER LETTER.pdf"  (DuraGrace letterhead, Times New Roman)
- *   joining letter = "AYOSHI- JOINING LETTER.pdf"          (Sanico letterhead, Calibri)
- *   confirmation   = Sanico "Confirmation of Employment" letter (Times New Roman, one page, own header: CONFIRM_HEAD)
+ *   offer letter   = "ANIL KUMAR SAHU - OFFER LETTER.pdf"  (Times New Roman)
+ *   joining letter = "AYOSHI- JOINING LETTER.pdf"          (Calibri)
+ *   confirmation   = "Confirmation of Employment" letter (Times New Roman, one page)
  * Positions are in PDF points from the top-left corner of an A4 page.
  *
  * Needs: PDFLib (pdf-lib), fontkit, and the assets from the server:
- *   letterhead  PDF with the blank letterhead pages (0-2 DuraGrace, 3 Sanico, 4 the "SUB: OFFER LETTER" heading)
- *   sigDuragrace, sigSanico  PNG signatures
+ *   letterhead  PDF with the "SUB: OFFER LETTER" heading
+ *   logo3bf     PNG logo of Three Brothers; its letterhead is drawn here (drawHead)
  *   tinos, tinosBold        fonts with the widths of Times New Roman (offer letter)
  *   carlito, carlitoBold    fonts with the widths of Calibri (joining letter)
  */
 (function (root) {
   'use strict';
 
-  /** Letterhead pages and the writable area of each company */
+  /** The writable area of the page (its head and foot are drawn by drawHead) */
   const COMPANY = {
-    // annexGap: space above "Annexure-A" at the top of its page (the Sanico sample has an empty line there;
-    // the DuraGrace page is shorter, so the annexure, closing and signature still fit on one page)
-    duragrace: { pages: [0, 1, 2], top: [152.5, 147.4], bottom: 686, sig: 'sigDuragrace', annexGap: 10 },
-    sanico:    { pages: [3, 3, 3], top: [122.2, 122.2], bottom: 770, sig: 'sigSanico', annexGap: 28.8 }
+    // annexGap: space above "Annexure-A" at the top of its page
+    threebrothers: { top: [138, 134], bottom: 770, annexGap: 10 }
   };
-  /** "SUB: OFFER LETTER" heading on page 4 of the letterhead PDF: box and text baseline (top-down) */
+  /** "SUB: OFFER LETTER" heading in the letterhead PDF: box and text baseline (top-down) */
   const OFFER_HEADING = { left: 220, top: 318, right: 394, bottom: 345, baseline: 337.9 };
-  /**
-   * Confirmation letter: its own simple letterhead, as in the approved sample (company name and tagline in grey
-   * on the left, the logo on the right, a long line under them, the office address at the foot).
-   * logo = the box of the logo on a page of the letterhead PDF (points, top-down).
-   */
-  const CONFIRM_HEAD = {
-    sanico: { name: 'SANICO INDIA DISTRIBUTORS PRIVATE LIMITED', tag: 'SPECIFIC IS TERRIFIC',
-      logo: { page: 3, left: 488, right: 580, top: 17, bottom: 73 },
-      foot: 'Registered Off: 113F, Matheswartalla Road, Kolkata - 700046' },
-    duragrace: { name: 'DURAGRACE INDIA PRIVATE LIMITED', tag: 'UNLOCK YOUR POTENTIAL',
-      logo: { page: 0, left: 492, right: 570, top: 21, bottom: 93 },
-      foot: 'Corporate Off: RZ-173 Nangloi Sayed, New Delhi - 110041' }
-  };
-  const SIG = {
-    sigDuragrace: { w: 74.28, h: 40.68 },
-    sigSanico: { w: 94.52, h: 54.26 }
-  };
-
   // ------------------------------------------------------------------ text runs and line breaking
   /** One run of text: [text, font key, size, options] → object */
   const R = (t, f, s, o) => Object.assign({ t: String(t == null ? '' : t), f, s }, o || {});
@@ -11001,46 +10918,39 @@ PAGES.onboarding = async function (el, alive) {
     };
     const tools = makeTools(fonts);
     const head = await PDFDocument.load(assets.letterhead);
-    const tplIdx = Array.from(new Set(co.pages));
-    const tpl = {};
-    const copied = await doc.embedPages(tplIdx.map(i => head.getPage(i)));
-    tplIdx.forEach((i, n) => { tpl[i] = copied[n]; });
-    const hp = head.getPage(4);
+    const hp = head.getPage(0);
     const hpH = hp.getHeight();
     const heading = await doc.embedPage(hp, {
       left: OFFER_HEADING.left, right: OFFER_HEADING.right, top: hpH - OFFER_HEADING.top, bottom: hpH - OFFER_HEADING.bottom
     });
-    const ch = CONFIRM_HEAD[data.company];
-    const chLogo = confirmKind ? await (() => {
-      const p = head.getPage(ch.logo.page), ph = p.getHeight();
-      return doc.embedPage(p, { left: ch.logo.left, right: ch.logo.right, top: ph - ch.logo.top, bottom: ph - ch.logo.bottom });
-    })() : null;
-    const sigImg = await doc.embedPng(assets[co.sig]);
-    const sigSize = SIG[co.sig];
+    const logoImg = await doc.embedPng(assets.logo3bf);
     const black = rgb(0, 0, 0);
 
     // ---- drawing on the current page (y is top-down, baseline)
     let page = null, H = 842, pageNo = -1, y = null;
+    /** Three Brothers letterhead: name and tagline, the logo on the right, a red line, the address at the foot */
+    function drawHead() {
+      const red = rgb(0.706, 0.078, 0.118), grey = rgb(0.42, 0.42, 0.42);
+      const name = data.co.legal.toUpperCase();
+      let s = 22;
+      while (s > 11 && tools.width(tools.clean(name, 'CB'), 'CB', s) > 390) s -= 0.5;
+      text(name, 54, 62, 'CB', s);
+      text('CONTENT HOUSE SINCE 1953', 54.5, 79, 'C', 9.5, { color: grey });
+      const h = 74, w = h * logoImg.width / logoImg.height;
+      page.drawImage(logoImg, { x: 567 - w, y: H - 22 - h, width: w, height: h });
+      page.drawRectangle({ x: 54, y: H - 108, width: 513, height: 1.8, color: red });
+      const foot = tools.clean(String(data.co.office || '').replace(/\n/g, ', '), 'C');
+      if (foot) {
+        page.drawRectangle({ x: 54, y: H - 796, width: 513, height: 0.6, color: grey });
+        text(foot, (595.28 - tools.width(foot, 'C', 9.5)) / 2, 811, 'C', 9.5, { color: grey });
+      }
+    }
     function newPage() {
       pageNo++;
-      if (confirmKind) {
-        page = doc.addPage([595.28, 841.89]);
-        H = 841.89;
-        y = null;
-        const grey = rgb(0.42, 0.42, 0.42);
-        const centred = (t, f, s, base, x0, x1) => { const w = tools.width(tools.clean(t, f), f, s); text(t, x0 + (x1 - x0 - w) / 2, base, f, s, { color: grey }); };
-        centred(ch.name, 'T', 14.5, 50, 40, 480);
-        centred(ch.tag, 'T', 12, 66, 40, 480);
-        page.drawPage(chLogo, { x: 578 - (ch.logo.right - ch.logo.left), y: H - 16 - (ch.logo.bottom - ch.logo.top) });
-        page.drawLine({ start: { x: 45, y: H - 106 }, end: { x: 568, y: H - 106 }, thickness: 1.6, color: black });
-        centred(ch.foot, 'C', 10, 812, 40, 555);
-        return;
-      }
-      const t = tpl[co.pages[Math.min(pageNo, co.pages.length - 1)]];
-      page = doc.addPage([t.width, t.height]);
-      page.drawPage(t, { x: 0, y: 0, width: t.width, height: t.height });
-      H = t.height;
+      page = doc.addPage([595.28, 841.89]);
+      H = 841.89;
       y = null;
+      drawHead();
     }
     const text = (t, x, base, f, s, o) => {
       o = o || {};
@@ -11123,8 +11033,7 @@ PAGES.onboarding = async function (el, alive) {
     }
     const square = (x, base) => page.drawRectangle({ x: x, y: H - base + 2.16, width: 2.88, height: 2.88, color: black });
     const dot = (x, base) => page.drawCircle({ x: x + 1.8, y: H - base + 2.74, size: 1.79, color: black });
-    const sig = (x, topY) => page.drawImage(sigImg, { x, y: H - topY - sigSize.h, width: sigSize.w, height: sigSize.h });
-    /** Name centred over the "Authorized Signatory" line */
+    /** Name centred over the "Authorized Signatory" line; the space above it is signed by hand */
     const signatory = (labelX, base, f, s, nameBase, centre) => {
       const nw = tools.width(tools.clean(data.signatory, f), f, s);
       text(data.signatory, centre - nw / 2, nameBase, f, s);
@@ -11199,7 +11108,6 @@ PAGES.onboarding = async function (el, alive) {
         text('For, ' + L.co.legal, 71.5, b, 'TB', 9);
         text('Employee’s Signature', 351.7, b, 'TB', 9);
         text('in Acceptance of the above', 346.1, b + 10.6, 'TB', 9);
-        sig(74.88, b + 20.76);
         signatory(74.3, b + 92.9, 'TB', 9, b + 82.1, 117.7);
       });
 
@@ -11226,7 +11134,6 @@ PAGES.onboarding = async function (el, alive) {
         text('For, ' + L.co.legal, 75.5, b, 'TB', 10);
         text('Employee’s Signature', 351.7, b, 'TB', 10);
         text('in Acceptance of the above', 345.7, b + 11.7, 'TB', 10);
-        sig(74.88, b + 21.02);
         signatory(74.3, b + 93.1, 'TB', 9, b + 82.4, 117.7);
       });
 
@@ -11250,7 +11157,6 @@ PAGES.onboarding = async function (el, alive) {
         text('For, ' + L.co.legal, 71.7, b, 'TB', 10);
         text('Employee’s Signature', 351.7, b, 'TB', 10);
         text('in Acceptance of the above', 340.6, b + 11.8, 'TB', 10);
-        sig(58.68, b + 22.76);
         signatory(63.1, b + 98.2, 'TB', 10, b + 86.3, 108.0);
       });
     }
@@ -11393,7 +11299,6 @@ PAGES.onboarding = async function (el, alive) {
         text(L.co.legal + '.', 74.5, b + 22.5, 'CB', 11);
         text('Employee’s Signature in', 399.8, b + 22.5, 'CB', 11);
         text('Acceptance of the above', 402.8, b + 45.0, 'CB', 11);
-        sig(72, b + 28.81);
         text(data.signatory, 72, b + 112.5, 'CB', 11);
         text('Authorized Signatory', 72, b + 135.0, 'CB', 11);
       });
@@ -11512,7 +11417,7 @@ const LetterTools = {
 
 <!-- @@SECTION Page_Exit -->
 <!--
-  HEECPL HRMS v2 — Index.html [Page_Exit]   (TAB: EXIT PROCESS)
+  Three Brothers HRMS v2 — Index.html [Page_Exit]   (TAB: EXIT PROCESS)
   Server side: Code.gs [Exit]. Registers PAGES.exit_process. Included after Index.html [Page_Recruitment] (uses Rec).
 -->
 

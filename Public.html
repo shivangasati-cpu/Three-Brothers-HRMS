@@ -70,8 +70,8 @@
       app.innerHTML = `
         <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
           <div class="bg-indigo-600 px-8 py-6 text-white">
-            ${CTX.logo ? `<div class="inline-flex items-center bg-white rounded-xl px-3 py-2 mb-4 shadow-sm">
-              <img src="${esc(CTX.logo)}" alt="${esc(CTX.company)} logo" class="h-9 w-auto max-w-[180px] object-contain">
+            ${CTX.logo ? `<div class="mb-3">
+              <img src="${esc(CTX.logo)}" alt="${esc(CTX.company)} logo" style="height:64px;width:auto">
             </div>` : ''}
             <p class="text-[10px] font-black uppercase tracking-widest opacity-80">${esc(CTX.company)} Recruitment</p>
             <h1 class="text-xl font-black mt-1">${esc(CTX.stageLabel)} Approval</h1>
@@ -381,9 +381,8 @@
 
     .top { background: var(--navy); color: #fff; }
     .top .in { max-width: 860px; margin: 0 auto; padding: 22px 16px 70px; display: flex; align-items: center; gap: 16px; }
-    .top .logo { width: 58px; height: 58px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
-    .top .logo img { max-width: 50px; max-height: 50px; }
-    .top .logo b { color: var(--navy); font-size: 20px; letter-spacing: 1px; }
+    .top .logo { width: 88px; height: 66px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+    .top .logo img { max-width: 88px; max-height: 66px; }
     .top h1 { margin: 0; font-size: 22px; letter-spacing: 1.5px; font-weight: 800; }
     .top p { margin: 2px 0 0; font-size: 12px; letter-spacing: 3px; color: #F6C9CC; }
 
@@ -468,17 +467,16 @@
 <body>
   <header class="top">
     <div class="in">
-      <div class="logo" id="logo"><b>DG</b></div>
+      <div class="logo" id="logo"></div>
       <div>
         <h1 id="co-name"></h1>
-        <p>SPECIFIC IS TERRIFIC</p>
+        <p>CONTENT HOUSE SINCE 1953</p>
       </div>
     </div>
   </header>
 
   <div class="wrap">
     <main id="main"></main>
-    <p class="foot">Bath Accessories | Kitchen Sinks | Vanity | Drainers | Showers</p>
   </div>
 
   <script>
@@ -493,7 +491,7 @@
 
     function header() {
       $('co-name').textContent = String(CTX.short || CTX.company || '').toUpperCase();
-      if (/^https:\/\//i.test(CTX.logo || '')) $('logo').innerHTML = '<img src="' + esc(CTX.logo) + '" alt="">';
+      if (CTX.logo) $('logo').innerHTML = '<img src="' + esc(CTX.logo) + '" alt="">';
     }
 
     function closed(icon, color, title, text) {
